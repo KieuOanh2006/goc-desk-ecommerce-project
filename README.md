@@ -118,3 +118,4 @@ Trách nhiệm và kế hoạch công việc chi tiết nằm trong [PROJECT_PLA
 - [Điều chỉnh chức năng giỏ hàng](docs/CART_REFACTOR.md)
 - [Cải tiến giao diện](docs/PAGE_REDESIGN.md)
 - [Danh sách công việc trên GitHub](https://github.com/KieuOanh2006/goc-desk-ecommerce-project/issues)
+- [Thiết kế Góc Desk trên Figma](https://www.figma.com/design/x34bQGLWlWieQekOEIU2YM/G%C3%B3c-Desk-%E2%80%94-Giao-di%E1%BB%87n-Ch%C6%B0%C6%A1ng-3?node-id=5-3&t=vQlVfbYhg6QfJIDW-1)
