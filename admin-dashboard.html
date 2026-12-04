@@ -1,37 +1,31 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard quản trị | Góc Desk</title><link rel="icon" href="images/favicon.png"><link rel="stylesheet" href="css/admin.css"><link rel="stylesheet" href="css/admin-dashboard.css?v=brown-contrast-1"><link rel="stylesheet" href="css/admin-navigation.css?v=soft-1"><script src="js/admin-auth.js" defer></script><script src="js/admin-dashboard-data.js" defer></script><script src="js/admin-dashboard.js" defer></script></head>
-<body class="page-admin-dashboard"><a class="admin-skip" href="#dashboard-main">Đến báo cáo</a>
-<div class="admin-auth-status" id="admin-auth-status"><p role="status">Đang kiểm tra quyền truy cập…</p><button type="button" hidden>Thử lại</button></div><main id="admin-area" data-admin-role="dashboard" hidden>
-<aside class="admin-sidebar"><a class="admin-brand" href="index.html" aria-label="Góc Desk — Xem cửa hàng"><img src="images/logo1.png" width="156" alt="Góc Desk"><span class="admin-brand-caption">TRUNG TÂM QUẢN TRỊ</span></a><p class="admin-sidebar-label">ĐIỀU HÀNH CỬA HÀNG</p><nav aria-label="Các báo cáo dashboard" id="dashboard-nav">
-<details class="dashboard-nav-section" open><summary>Phân tích bán hàng</summary><div>
-<button type="button" data-view="overview" aria-current="page">Tổng quan</button>
-<button type="button" data-view="products">Tình hình bán sản phẩm</button>
-<button type="button" data-view="sales">Doanh thu & đơn hàng</button>
-<button type="button" data-view="traffic">Lượt xem & truy cập</button>
-<button type="button" data-view="conversion">Giỏ hàng & chuyển đổi</button>
-</div></details>
-<details class="dashboard-nav-section" open><summary>Chăm sóc khách hàng</summary><div>
-<button type="button" data-view="customers">Phân tích khách hàng</button>
-<button type="button" data-view="support">Hiệu quả phản hồi</button>
-<button type="button" data-view="reviews">Đánh giá khách hàng</button>
-</div></details>
-<details class="dashboard-nav-section" open><summary>Dịch vụ sau bán hàng</summary><div>
-<button type="button" data-view="complaints">Phân tích khiếu nại</button>
-<button type="button" data-view="warranties">Phân tích bảo hành</button>
-</div></details>
-</nav><div class="admin-sidebar-bottom"><span class="admin-role">Admin Dashboard</span><a href="index.html">Xem cửa hàng ↗</a><button id="admin-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button></div></aside>
-<section class="admin-content" id="dashboard-main" tabindex="-1">
-<header class="dashboard-topbar"><span>Không gian quản trị <span aria-hidden="true">/</span> <strong id="dashboard-breadcrumb">Tổng quan</strong></span><span class="dashboard-demo-badge"><i></i>Dữ liệu mẫu</span></header>
-<div class="dashboard-heading"><div><p class="admin-eyebrow">GÓC NHÌN TOÀN CẢNH</p><h1 id="dashboard-title">Tổng quan cửa hàng</h1><p id="dashboard-description">Theo dõi hiệu quả kinh doanh và trải nghiệm khách hàng.</p></div><button id="dashboard-export" class="dashboard-export" type="button">Xuất CSV <span aria-hidden="true">↓</span></button></div>
-<nav class="dashboard-report-tabs" id="dashboard-tabs" aria-label="Báo cáo trong danh mục"></nav>
-<form id="dashboard-filters" class="dashboard-filters" novalidate>
-<label for="dashboard-period">Khoảng thời gian</label><select id="dashboard-period"><option value="custom">Tự chọn thời gian</option><option value="7">7 ngày gần nhất</option><option value="30" selected>30 ngày gần nhất</option><option value="90">90 ngày gần nhất</option></select>
-<div class="dashboard-date-field"><label for="dashboard-date-start">Từ ngày</label><input id="dashboard-date-start" type="date" required aria-describedby="dashboard-date-error"></div>
-<div class="dashboard-date-field"><label for="dashboard-date-end">Đến ngày</label><input id="dashboard-date-end" type="date" required aria-describedby="dashboard-date-error"></div>
-<button class="dashboard-date-apply" type="submit">Áp dụng</button>
-<span id="dashboard-date-caption" class="sr-only"></span><span class="dashboard-comparison"></span>
-<p id="dashboard-date-error" class="dashboard-date-error" role="alert" hidden></p>
-</form><p id="dashboard-range-note" class="dashboard-range-note" role="status" hidden></p>
-<div id="dashboard-report" aria-live="polite" aria-busy="false"></div><p id="dashboard-feedback" class="dashboard-feedback" role="status"></p>
-<footer class="dashboard-footer">Góc Desk Analytics <span></span></footer>
-</section></main></body></html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard quản trị | Góc Desk</title>
+  <link rel="icon" href="images/favicon.png"><link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-dashboard-live.css"><link rel="stylesheet" href="css/admin-navigation.css?v=soft-1">
+  <script src="js/api-client.js" defer></script><script src="js/admin-auth.js" defer></script><script src="js/admin-dashboard.js" defer></script>
+</head>
+<body class="page-admin-dashboard-live">
+  <a class="admin-skip" href="#dashboard-main">Đến báo cáo</a>
+  <div class="admin-auth-status" id="admin-auth-status"><p role="status">Đang kiểm tra quyền truy cập…</p><button type="button" hidden>Thử lại</button></div>
+  <main id="admin-area" data-admin-role="dashboard" hidden>
+    <aside class="admin-sidebar"><a class="admin-brand" href="index.html" aria-label="Góc Desk — Xem cửa hàng"><img src="images/logo1.png" width="156" alt="Góc Desk"><span class="admin-brand-caption">TRUNG TÂM QUẢN TRỊ</span></a><p class="admin-sidebar-label">ĐIỀU HÀNH CỬA HÀNG</p><div class="admin-sidebar-bottom"><span class="admin-role">Admin Dashboard</span><a href="index.html">Xem cửa hàng ↗</a><button id="admin-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button></div></aside>
+    <section class="admin-content" id="dashboard-main" tabindex="-1">
+      <header><span>Không gian quản trị / <strong>Dashboard</strong></span><span class="dashboard-live-badge">Số liệu trực tiếp từ MySQL</span></header>
+      <div class="dashboard-live-heading"><div><p class="admin-eyebrow">GÓC NHÌN TOÀN CẢNH</p><h1>Dashboard cửa hàng</h1><p>Doanh thu chỉ tính đơn hoàn tất; đơn hủy không được tính vào doanh thu.</p></div><div class="dashboard-heading-actions"><button type="button" id="dashboard-export" disabled>Xuất CSV</button><button type="button" id="dashboard-refresh">Tải lại</button></div></div>
+      <form id="dashboard-range" class="dashboard-live-range"><label>Từ ngày<input id="dashboard-from" type="date" required></label><label>Đến ngày<input id="dashboard-to" type="date" required></label><button type="submit">Áp dụng khoảng ngày</button><div class="dashboard-range-presets" aria-label="Khoảng ngày nhanh"><button type="button" data-range-days="7">7 ngày</button><button type="button" data-range-days="30">30 ngày</button><button type="button" data-range-days="90">90 ngày</button></div></form>
+      <p id="dashboard-status" class="dashboard-live-status" role="status" aria-live="polite">Đang tải số liệu…</p>
+      <section id="dashboard-kpis" class="dashboard-live-kpis" aria-label="Chỉ số cửa hàng"></section>
+      <div class="dashboard-live-grid">
+        <section class="dashboard-live-panel"><h2>Doanh thu hoàn tất theo ngày</h2><p>Đơn có trạng thái Hoàn tất trong khoảng ngày đã chọn.</p><div id="dashboard-daily" class="dashboard-daily"></div></section>
+        <section class="dashboard-live-panel"><h2>Sản phẩm bán chạy</h2><p>Chỉ tính sản phẩm thuộc đơn hoàn tất trong khoảng ngày đã chọn.</p><div class="dashboard-table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Đã bán</th><th>Tiền hàng</th></tr></thead><tbody id="dashboard-best-sellers"></tbody></table></div></section>
+        <section class="dashboard-live-panel dashboard-live-panel-wide"><h2>Đơn cần xử lý</h2><p>Đơn đang chờ xác nhận, chuẩn bị hoặc giao hàng.</p><div class="dashboard-table-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Trạng thái</th><th>Tổng tiền</th><th>Ngày tạo</th></tr></thead><tbody id="dashboard-active-orders"></tbody></table></div></section>
+        <section class="dashboard-live-panel dashboard-live-panel-wide"><h2>Báo cáo theo dõi riêng</h2><p>Lưu lượng truy cập/chuyển đổi và dữ liệu bảo hành chưa được tổng hợp tại dashboard. Đánh giá và yêu cầu hỗ trợ có màn quản lý riêng.</p><nav class="dashboard-report-links" aria-label="Mở màn quản lý liên quan"><a href="admin-orders.html">Đơn hàng</a><a href="admin-reviews.html">Đánh giá</a><a href="admin-support-requests.html">Yêu cầu hỗ trợ</a></nav></section>
+      </div>
+      <footer class="dashboard-footer">Góc Desk · Dashboard quản trị</footer>
+    </section>
+  </main>
+</body>
+</html>

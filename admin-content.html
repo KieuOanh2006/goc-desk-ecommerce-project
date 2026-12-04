@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý nội dung | Góc Desk</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-dashboard.css?v=brown-contrast-1">
+  <link rel="stylesheet" href="css/admin-navigation.css?v=soft-1">
+  <link rel="stylesheet" href="css/admin-content.css">
+  <script src="js/api-client.js" defer></script>
+  <script src="js/admin-auth.js" defer></script>
+  <script src="js/admin-content.js" defer></script>
+</head>
+<body class="page-admin-content">
+  <a class="admin-skip" href="#content-main">Đến nội dung quản trị</a>
+  <div class="admin-auth-status" id="admin-auth-status"><p role="status">Đang kiểm tra quyền truy cập…</p><button type="button" hidden>Thử lại</button></div>
+  <main id="admin-area" data-admin-role="content" hidden>
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="index.html" aria-label="Góc Desk — Xem cửa hàng"><img src="images/logo1.png" width="156" alt="Góc Desk"><span class="admin-brand-caption">TRUNG TÂM QUẢN TRỊ</span></a>
+      <p class="admin-sidebar-label">NỘI DUNG WEBSITE</p>
+      <nav class="admin-content-nav" aria-label="Loại nội dung">
+        <button type="button" data-content-view="articles" aria-current="page">Bài viết &amp; video</button>
+        <button type="button" data-content-view="categories">Chủ đề bài viết</button>
+        <button type="button" data-content-view="website">Banner, video, chính sách &amp; FAQ</button>
+      </nav>
+      <div class="admin-sidebar-bottom"><span class="admin-role">Nhân viên nội dung</span><a href="index.html">Xem cửa hàng ↗</a><button id="admin-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button></div>
+    </aside>
+    <section class="admin-content" id="content-main" tabindex="-1">
+      <header><span>Không gian quản trị <span aria-hidden="true">/</span> <strong id="content-breadcrumb">Bài viết &amp; video</strong></span><span class="content-live-badge">Dữ liệu từ cửa hàng</span></header>
+      <div class="content-heading"><div><p class="admin-eyebrow">CẬP NHẬT TRẢI NGHIỆM GÓC DESK</p><h1 id="content-title">Bài viết &amp; video</h1><p id="content-description">Soạn nội dung, lưu bản nháp rồi xuất bản lên website.</p></div><button id="content-new" class="content-primary" type="button">Tạo nội dung</button></div>
+      <p id="content-status" class="content-status" role="status" aria-live="polite"></p>
+
+      <section class="content-panel" data-content-panel="articles">
+        <form id="article-form" class="content-form">
+          <h2 id="article-form-title">Tạo bài viết hoặc video</h2>
+          <label>Tiêu đề<input name="title" required maxlength="220"></label>
+          <label>Slug<input name="slug" maxlength="240" placeholder="tự tạo từ tiêu đề nếu để trống"></label>
+          <label>Chủ đề<select name="categoryId"><option value="">Chưa phân loại</option></select></label>
+          <label>Loại nội dung<select name="contentType"><option value="article">Bài viết</option><option value="video">Video</option></select></label>
+          <label>Nội dung<textarea name="body" rows="7" maxlength="50000"></textarea></label>
+          <label>Media URL (HTTPS hoặc images/Videos)<input name="mediaUrl" maxlength="1000"><small>Với video, dùng liên kết tệp MP4, WebM hoặc Ogg phát trực tiếp.</small></label>
+          <label>Trạng thái<select name="status"><option value="draft">Bản nháp</option><option value="published">Đã xuất bản</option><option value="hidden">Đã ẩn</option></select></label>
+          <div class="content-form-actions"><button type="reset" class="content-secondary" data-reset-form>Nhập mới</button><button type="submit" class="content-primary">Lưu nội dung</button></div>
+        </form>
+        <div class="content-list-wrap"><h2>Nội dung đã lưu</h2><p class="content-fallback-note">Tin tức có bài biên tập tĩnh làm nội dung nền. Khi có bài CMS đã xuất bản, trang dùng nhóm bài CMS; nếu ẩn hoặc xóa hết bài CMS, nội dung nền sẽ xuất hiện lại.</p><div id="article-list" class="content-list" aria-live="polite"></div></div>
+      </section>
+
+      <section class="content-panel" data-content-panel="categories" hidden>
+        <form id="category-form" class="content-form content-form-compact">
+          <h2>Tạo chủ đề bài viết</h2>
+          <label>Tên chủ đề<input name="name" required maxlength="100"></label>
+          <label>Slug<input name="slug" maxlength="120" placeholder="tự tạo từ tên nếu để trống"></label>
+          <label>Mô tả<input name="description" maxlength="500"></label>
+          <div class="content-form-actions"><button type="reset" class="content-secondary">Nhập mới</button><button type="submit" class="content-primary">Tạo chủ đề</button></div>
+        </form>
+        <div class="content-list-wrap"><h2>Chủ đề đã tạo</h2><div id="category-list" class="content-list" aria-live="polite"></div></div>
+      </section>
+
+      <section class="content-panel" data-content-panel="website" hidden>
+        <form id="website-form" class="content-form">
+          <h2>Banner, video, chính sách hoặc FAQ</h2>
+          <label>Content key<input name="contentKey" required maxlength="100" placeholder="home.banner.1"></label>
+          <label>Tiêu đề<input name="title" maxlength="220"></label>
+          <label>Loại nội dung<select name="contentType"><option value="banner">Banner</option><option value="video">Video</option><option value="policy">Chính sách</option><option value="faq">FAQ</option></select></label>
+          <label data-content-position="banner">Vị trí banner<select name="bannerPosition"><option value="1">Banner trang chủ 1</option><option value="2">Banner trang chủ 2</option><option value="3">Banner trang chủ 3</option></select></label>
+          <label data-content-position="video" hidden>Vị trí video<select name="videoPosition"><option value="home-community">Video cộng đồng trang chủ</option><option value="news-feature">Video nổi bật trang tin tức</option></select></label>
+          <label>Nội dung<textarea name="body" rows="7" maxlength="50000"></textarea></label>
+          <label>Media URL (HTTPS hoặc images/Videos)<input name="mediaUrl" maxlength="1000"><small>Banner dùng ảnh; video cần liên kết tệp MP4, WebM hoặc Ogg phát trực tiếp.</small></label>
+          <label>Liên kết nút (tuỳ chọn)<input name="href" maxlength="500" placeholder="products.html"></label>
+          <label>Nhãn nút (tuỳ chọn)<input name="buttonLabel" maxlength="80"></label>
+          <label>Trạng thái<select name="status"><option value="draft">Bản nháp</option><option value="published">Đã xuất bản</option><option value="hidden">Đã ẩn</option></select></label>
+          <div class="content-form-actions"><button type="reset" class="content-secondary" data-reset-form>Nhập mới</button><button type="submit" class="content-primary">Lưu nội dung</button></div>
+        </form>
+        <div class="content-list-wrap"><h2>Nội dung website đã lưu</h2><p class="content-fallback-note">Ẩn hoặc xóa bản CMS chỉ tác động đến nội dung trong danh sách này. Banner, video, FAQ và chính sách tĩnh của website vẫn làm nội dung nền.</p><div id="website-list" class="content-list" aria-live="polite"></div></div>
+      </section>
+      <footer class="dashboard-footer">Góc Desk · Nội dung website</footer>
+    </section>
+  </main>
+</body>
+</html>

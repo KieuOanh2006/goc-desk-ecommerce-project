@@ -131,6 +131,38 @@ test('repairs partial v2 scenes and clamps out-of-range furniture positions', ()
   assert.deepEqual(workspace.scenes.balcony.products, {});
 });
 
+test('restores separate instances of the same variant and preserves inventory placement', () => {
+  const saved = {
+    version: 2,
+    activeSceneId: 'bedroom',
+    scenes: {
+      bedroom: {
+        products: {
+          'a1b2c3d4e5f6478899aabbcc|keyboard:black': { x: 0, z: 0, surface: 'inventory', rotation: 0 },
+          'd4c3b2a1f6e5878899aabbcc|keyboard:black': { x: 0.3, z: -0.1, surface: 'floor', rotation: Math.PI / 2 },
+        },
+      },
+    },
+  };
+
+  const workspace = studio.normalizeWorkspace(saved, ['keyboard:black']);
+
+  assert.deepEqual(workspace.scenes.bedroom.products, saved.scenes.bedroom.products);
+  assert.equal(Object.keys(workspace.scenes.bedroom.products).length, 2);
+});
+
+test('preserves saved product instances when the catalog is unavailable', () => {
+  const saved = {
+    version: 2,
+    activeSceneId: 'bedroom',
+    scenes: { bedroom: { products: { '0123456789abcdef01234567|hidden:blue': { x: 0.1, z: 0.2, surface: 'inventory', rotation: 0 } } } },
+  };
+
+  const workspace = studio.normalizeWorkspace(saved, null);
+
+  assert.deepEqual(workspace.scenes.bedroom.products, saved.scenes.bedroom.products);
+});
+
 test('migrates an older layout into the closed room and leaves other rooms independent', () => {
   const workspace = studio.normalizeWorkspace({
     version: 1,

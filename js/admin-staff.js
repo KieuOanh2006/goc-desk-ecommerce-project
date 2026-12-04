@@ -1,11 +1,17 @@
 (() => {
   'use strict';
-  const { getApiEndpoint } = window.GDAdminAuth;
   const state = document.getElementById('staff-auth-state');
   const feedback = document.getElementById('staff-feedback');
+  const roleLabels = {
+    admin: 'Quản trị viên',
+    member: 'Khách hàng',
+    product_content_staff: 'Nhân viên sản phẩm và nội dung',
+    order_support_staff: 'Nhân viên hỗ trợ đơn hàng',
+  };
+  const statusLabels = { active: 'Đang hoạt động', pending: 'Chờ hoàn tất lời mời', locked: 'Đã khóa' };
   async function request(path, options = {}) {
-    const response = await fetch(getApiEndpoint(path), { credentials: 'include', ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers } });
-    const payload = await response.json().catch(() => ({}));
+    const response = await window.GocDeskApi.request(path, options);
+    const payload = await window.GocDeskApi.json(response);
     if (!response.ok) throw new Error(payload.message || `Yêu cầu thất bại (${response.status}).`);
     return payload.data;
   }
@@ -17,9 +23,12 @@
         const tr = document.createElement('tr');
         const cell = (value) => { const td = document.createElement('td'); td.textContent = value || ''; tr.append(td); return td; };
         cell(person.fullName); cell(person.email);
-        const roleCell = cell(person.role); const role = document.createElement('select');
-        for (const [value,label] of [['member','Member'],['product_content_staff','Product Content Staff'],['order_support_staff','Order Support Staff']]) { const option = document.createElement('option'); option.value=value; option.textContent=label; option.selected=person.role===value; role.append(option); }
-        roleCell.append(role); const statusCell = cell(person.accountStatus);
+        const roleCell = cell(''); const role = document.createElement('select');
+        for (const value of ['member', 'product_content_staff', 'order_support_staff']) { const option = document.createElement('option'); option.value=value; option.textContent=roleLabels[value]; option.selected=person.role===value; role.append(option); }
+        roleCell.replaceChildren(role);
+        const statusCell = cell('');
+        const statusBadge = document.createElement('span'); statusBadge.className = `staff-status staff-status-${person.accountStatus}`;
+        statusBadge.textContent = statusLabels[person.accountStatus] || 'Chưa xác định'; statusCell.append(statusBadge);
         const actions = cell('');
         const saveRole = document.createElement('button'); saveRole.type='button'; saveRole.textContent='Lưu quyền'; saveRole.addEventListener('click', async()=>{ try { await request(`admin/users/${encodeURIComponent(person.id)}/role`,{method:'PATCH',body:JSON.stringify({role:role.value})}); say('Đã cập nhật quyền.'); await loadStaff(); } catch(e){say(e.message,true);} }); actions.append(saveRole);
         const statusButton = document.createElement('button'); statusButton.type='button'; statusButton.textContent=person.accountStatus==='locked'?'Mở khóa':'Khóa'; statusButton.addEventListener('click',async()=>{try{await request(`admin/users/${encodeURIComponent(person.id)}/status`,{method:'PATCH',body:JSON.stringify({accountStatus:person.accountStatus==='locked'?'active':'locked'})});say('Đã cập nhật trạng thái.');await loadStaff();}catch(e){say(e.message,true);}}); actions.append(statusButton);

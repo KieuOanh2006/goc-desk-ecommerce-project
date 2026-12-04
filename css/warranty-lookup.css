@@ -307,6 +307,27 @@ body.page-warranty .warranty-banner {
 .warranty-discover-products figure:nth-child(2) { margin-top: 50px; }
 .warranty-discover-products img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 14px; background: #fff; }
 .warranty-discover-products figcaption { margin-top: 12px; color: #8a735b; font-size: 11px; line-height: 1.5; text-align: center; }
+.warranty-support { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 32px; align-items: start; margin-top: 34px; padding: clamp(22px, 4vw, 42px); border: 1px solid #e5ddd3; border-radius: 18px; background: #fff; }
+.warranty-support-copy h2 { margin: 10px 0 12px; color: #4e3b2e; }
+.warranty-support-copy p { color: #75695d; line-height: 1.7; }
+.warranty-support-note { padding: 12px 14px; border-left: 3px solid #c49b6c; background: #f8f3ec; font-size: 13px; }
+.warranty-request-panel { min-width: 0; }
+.warranty-request-form { display: grid; gap: 16px; }
+.warranty-request-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.warranty-request-grid > div { display: grid; gap: 6px; min-width: 0; }
+.warranty-request-grid label { color: #514338; font-size: 13px; font-weight: 700; }
+.warranty-request-grid label span { color: #8a7d70; font-weight: 400; }
+.warranty-request-grid input,.warranty-request-grid textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d9d0c6; border-radius: 8px; background: #fff; color: #352b24; font: inherit; }
+.warranty-request-grid textarea { min-height: 120px; resize: vertical; }
+.warranty-request-full { grid-column: 1 / -1; }
+.warranty-consent { display: flex; align-items: flex-start; gap: 10px; color: #5f554c; font-size: 13px; line-height: 1.55; }
+.warranty-consent input { flex: 0 0 auto; margin-top: 3px; accent-color: #624b37; }
+.warranty-request-status { min-height: 20px; margin: 0; font-size: 13px; }
+.warranty-request-status.is-error { color: #a33b32; }
+.warranty-request-status.is-success { color: #385a37; }
+.warranty-request-reference { padding: 12px; border-radius: 8px; background: #eef4eb; color: #385a37; font-size: 13px; line-height: 1.6; }
+.warranty-request-form button[aria-busy="true"] { opacity: .65; cursor: wait; }
+@media (max-width: 760px) { .warranty-support { grid-template-columns: 1fr; } .warranty-request-grid { grid-template-columns: 1fr; } .warranty-request-full { grid-column: auto; } }
 @media (max-width: 760px) {
 .warranty-discover { grid-template-columns: 1fr; gap: 26px; padding: 26px; }
 .warranty-discover-products { max-width: 500px; width: 100%; }

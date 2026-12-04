@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Giao hàng và ưu đãi | Góc Desk</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-dashboard.css?v=brown-contrast-1">
+  <link rel="stylesheet" href="css/admin-navigation.css?v=soft-1">
+  <link rel="stylesheet" href="css/admin-commerce.css">
+  <script src="js/api-client.js" defer></script>
+  <script src="js/admin-auth.js" defer></script>
+  <script src="js/admin-commerce.js" defer></script>
+</head>
+<body class="page-admin-commerce">
+  <a class="admin-skip" href="#commerce-main">Đến nội dung quản trị</a>
+  <div class="admin-auth-status" id="admin-auth-status"><p role="status">Đang kiểm tra quyền truy cập…</p><button type="button" hidden>Thử lại</button></div>
+  <main id="admin-area" data-admin-role="commerce" hidden>
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="index.html" aria-label="Góc Desk — Xem cửa hàng"><img src="images/logo1.png" width="156" alt="Góc Desk"><span class="admin-brand-caption">TRUNG TÂM QUẢN TRỊ</span></a>
+      <p class="admin-sidebar-label">CẤU HÌNH CỬA HÀNG</p>
+      <div class="admin-sidebar-bottom"><span class="admin-role">Admin</span><a href="index.html">Xem cửa hàng ↗</a><button id="admin-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button></div>
+    </aside>
+    <section class="admin-content" id="commerce-main" tabindex="-1">
+      <header><span>Không gian quản trị <span aria-hidden="true">/</span> <strong>Giao hàng và ưu đãi</strong></span><span class="commerce-live-badge">Cấu hình MySQL</span></header>
+      <div class="commerce-heading"><div><p class="admin-eyebrow">THƯƠNG MẠI</p><h1>Giao hàng và ưu đãi</h1><p>Nhập chính sách thực tế của nhóm trước khi bật lựa chọn cho khách.</p></div></div>
+      <p class="commerce-status" id="commerce-status" role="status" aria-live="polite">Đang tải cấu hình…</p>
+
+      <section class="commerce-panel" aria-labelledby="shipping-title">
+        <div class="commerce-panel-heading"><div><p class="admin-eyebrow">CHECKOUT</p><h2 id="shipping-title">Khu vực giao hàng</h2></div></div>
+        <form class="commerce-form" id="shipping-form">
+          <label>Mã khu vực<input name="regionCode" maxlength="40" required placeholder="Ví dụ: HCM"></label>
+          <label>Tên khu vực<input name="regionName" maxlength="120" required placeholder="Tên khu vực giao hàng"></label>
+          <label>Phí giao hàng (VNĐ)<input name="shippingFee" type="number" min="0" step="1" required></label>
+          <label>Bắt đầu áp dụng<input name="validFrom" type="datetime-local"></label>
+          <label>Kết thúc áp dụng<input name="validUntil" type="datetime-local"></label>
+          <button type="submit">Thêm khu vực</button>
+        </form>
+        <div class="commerce-table-wrap"><table><thead><tr><th>Khu vực</th><th>Mã</th><th>Phí</th><th>Hiệu lực</th><th></th></tr></thead><tbody id="shipping-list"><tr><td colspan="5">Đang tải…</td></tr></tbody></table></div>
+      </section>
+
+      <section class="commerce-panel" aria-labelledby="voucher-title">
+        <div class="commerce-panel-heading"><div><p class="admin-eyebrow">MÃ GIẢM GIÁ</p><h2 id="voucher-title">Voucher</h2></div></div>
+        <form class="commerce-form commerce-form-wide" id="voucher-form">
+          <label>Mã voucher<input name="code" maxlength="60" required></label>
+          <label>Tên chương trình<input name="name" maxlength="140" required></label>
+          <label>Loại giảm<select name="discountType"><option value="fixed">Số tiền (VNĐ)</option><option value="percent">Phần trăm (%)</option></select></label>
+          <label>Giá trị giảm<input name="discountValue" type="number" min="1" step="1" required></label>
+          <label>Đơn tối thiểu (VNĐ)<input name="minimumOrderAmount" type="number" min="0" step="1" value="0" required></label>
+          <label>Giảm tối đa (VNĐ)<input name="maximumDiscountAmount" type="number" min="0" step="1"></label>
+          <label>Bắt đầu<input name="validFrom" type="datetime-local" required></label>
+          <label>Kết thúc<input name="validUntil" type="datetime-local" required></label>
+          <label>Tổng lượt dùng<input name="totalUsageLimit" type="number" min="1" step="1"></label>
+          <label>Lượt mỗi tài khoản<input name="perUserUsageLimit" type="number" min="1" step="1"></label>
+          <label class="commerce-checkbox"><input name="isPublic" type="checkbox"> Mã công khai cho mọi khách</label>
+          <label class="commerce-wide-field">Mô tả<textarea name="description" maxlength="500" rows="2"></textarea></label>
+          <button type="submit">Tạo voucher</button>
+        </form>
+        <div class="commerce-table-wrap"><table><thead><tr><th>Voucher</th><th>Giảm</th><th>Thời hạn</th><th>Phạm vi</th><th>Trạng thái</th><th></th></tr></thead><tbody id="voucher-list"><tr><td colspan="6">Đang tải…</td></tr></tbody></table></div>
+      </section>
+
+      <section class="commerce-panel" aria-labelledby="reward-title">
+        <div class="commerce-panel-heading"><div><p class="admin-eyebrow">ĐIỂM THƯỞNG</p><h2 id="reward-title">Phần thưởng</h2></div></div>
+        <form class="commerce-form" id="reward-form">
+          <label>Tên phần thưởng<input name="name" maxlength="140" required></label>
+          <label>Loại<select name="type"><option value="gift">Quà tặng</option><option value="voucher">Voucher</option></select></label>
+          <label>Điểm cần đổi<input name="pointsCost" type="number" min="1" step="1" required></label>
+          <label id="reward-voucher-field" hidden>Voucher đang hoạt động<select name="voucherId"><option value="">Chọn voucher</option></select></label>
+          <label class="commerce-wide-field">Mô tả<textarea name="description" maxlength="500" rows="2"></textarea></label>
+          <button type="submit">Thêm phần thưởng</button>
+        </form>
+        <div class="commerce-table-wrap"><table><thead><tr><th>Phần thưởng</th><th>Loại</th><th>Chi phí</th><th>Voucher</th><th>Trạng thái</th><th></th></tr></thead><tbody id="reward-list"><tr><td colspan="6">Đang tải…</td></tr></tbody></table></div>
+      </section>
+      <footer class="dashboard-footer">Góc Desk · Cấu hình thương mại</footer>
+    </section>
+  </main>
+</body>
+</html>

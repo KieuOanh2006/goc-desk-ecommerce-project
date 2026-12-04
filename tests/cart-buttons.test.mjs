@@ -107,6 +107,32 @@ test('every catalog item can be added without a per-product handler', () => {
   assert.equal(app.cart.summary().subtotal, app.catalog.products.reduce((sum, product) => sum + product.price, 0));
 });
 
+test('quick add is disabled when every backend variant is out of stock', () => {
+  const app = setup();
+  const product = app.catalog.products[0];
+  for (const color of product.colors) color.stockQuantity = 0;
+  const grid = app.grid([product.id]);
+  const button = grid.buttons[0];
+
+  assert.equal(button.disabled, true);
+  assert.equal(button.querySelector().textContent, 'Tạm hết hàng');
+  assert.match(button.attributes['aria-label'], /tạm hết hàng/i);
+  app.click(grid, button);
+  assert.equal(app.cart.getItems().length, 0);
+});
+
+test('quick add chooses an in-stock variant when the first color is unavailable', () => {
+  const app = setup();
+  const product = app.catalog.products[0];
+  product.colors[0].stockQuantity = 0;
+  product.colors[1].stockQuantity = 2;
+  const grid = app.grid([product.id]);
+
+  assert.equal(grid.buttons[0].disabled, false);
+  app.click(grid);
+  assert.equal(app.cart.getItems()[0].colorId, product.colors[1].id);
+});
+
 test('mount is idempotent and supports newly rendered placeholders', () => {
   const app = setup(); const grid = app.grid();
   app.controls.mount(grid); app.controls.mount(grid);

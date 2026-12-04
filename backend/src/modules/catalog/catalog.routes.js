@@ -29,7 +29,7 @@ function createCatalogRouter({ service = createCatalogService(), authenticate = 
   const router = express.Router();
   const admin = express.Router();
   const controller = createCatalogController(service);
-  admin.use(authenticate, authorizeRoles('admin', 'product_content_staff'));
+  const adminAccess = [authenticate, authorizeRoles('admin', 'product_content_staff')];
 
   for (const resource of RESOURCES) {
     const publicList = controller.list(resource.key, true);
@@ -45,11 +45,11 @@ function createCatalogRouter({ service = createCatalogService(), authenticate = 
     router.get(`/${resource.path}`, validate({ query: publicQuery }), publicList);
     router.get(`/${resource.path}/:id`, validate({ params: idParamsSchema }), publicGet);
 
-    admin.get(`/${resource.path}`, validate({ query: adminQuery }), adminList);
-    admin.get(`/${resource.path}/:id`, validate({ params: idParamsSchema }), adminGet);
-    admin.post(`/${resource.path}`, requireTrustedOrigin, validate({ body: resource.create }), create);
-    admin.patch(`/${resource.path}/:id`, requireTrustedOrigin, validate({ params: idParamsSchema, body: resource.update }), update);
-    admin.delete(`/${resource.path}/:id`, requireTrustedOrigin, validate({ params: idParamsSchema }), remove);
+    admin.get(`/${resource.path}`, ...adminAccess, validate({ query: adminQuery }), adminList);
+    admin.get(`/${resource.path}/:id`, ...adminAccess, validate({ params: idParamsSchema }), adminGet);
+    admin.post(`/${resource.path}`, ...adminAccess, requireTrustedOrigin, validate({ body: resource.create }), create);
+    admin.patch(`/${resource.path}/:id`, ...adminAccess, requireTrustedOrigin, validate({ params: idParamsSchema, body: resource.update }), update);
+    admin.delete(`/${resource.path}/:id`, ...adminAccess, requireTrustedOrigin, validate({ params: idParamsSchema }), remove);
   }
 
   router.use('/admin', admin);

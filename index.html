@@ -10,6 +10,7 @@
     <title>Góc Desk - Trang chủ | Góc nhỏ, cảm hứng lớn</title>
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/api-content.css" />
     <link rel="preload" as="image" href="images/hero-laptop-expanded.png" />
 <style>
       /* Nội dung trang chủ; header và footer dùng chung trong css/site-shell.css. */
@@ -558,8 +559,12 @@
     <link rel="stylesheet" href="css/home.css?v=20261111-hero2" />
     <link rel="stylesheet" href="css/site-shell.css" />
     <script src="js/product-data.js" defer></script>
+    <script src="js/api-client.js" defer></script>
+    <script src="js/api-content.js" defer></script>
+    <script src="js/api-catalog.js" defer></script>
     <script src="js/catalog-utils.js" defer></script>
     <script src="js/cart-store.js" defer></script>
+    <script src="js/cart-api.js" defer></script>
     <script src="js/cart-buttons.js" defer></script>
     <script src="js/home-products.js" defer></script>
     <script src="js/cart-badge.js" defer></script>
@@ -1034,8 +1039,8 @@
             </article>
           </div>
           <p class="catalog-note">
-            Đủ 8 sản phẩm trong bộ sưu tập Góc Desk. Giá tham khảo cho phiên bản
-            gốc.
+            Giá, hình ảnh và tình trạng còn hàng được cập nhật theo từng sản phẩm
+            trong cửa hàng.
           </p>
         </div>
       </section>
@@ -1050,7 +1055,7 @@
           <div class="section-header">
             <div>
               <p class="section-eyebrow">Một góc nhỏ. Nhiều yêu thích.</p>
-              <h2 id="bestsellers-title">Sản phẩm bán chạy</h2>
+              <h2 id="bestsellers-title">Gợi ý sản phẩm</h2>
             </div>
             <a class="link-arrow" href="products.html"
               >Khám phá thêm <span aria-hidden="true">↗</span></a
@@ -1137,6 +1142,20 @@
         </div>
       </section>
 
+      <section class="section-block new-arrivals" id="personalized-recommendations" aria-labelledby="recommendations-title" hidden>
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <p class="section-eyebrow">GỢI Ý TỪ CỬA HÀNG</p>
+              <h2 id="recommendations-title">Có thể hợp với góc của bạn</h2>
+              <p id="recommendations-note" class="text-light-desc">Dựa trên danh mục và nhu cầu bạn đã xem.</p>
+            </div>
+            <a class="link-arrow" href="products.html">Xem tất cả sản phẩm</a>
+          </div>
+          <div class="new-product-grid" id="recommendation-products" aria-live="polite"></div>
+        </div>
+      </section>
+
 
       <!-- CỘNG ĐỒNG: VIDEO BÊN TRÁI + NỘI DUNG BÊN PHẢI -->
       <section
@@ -1152,6 +1171,7 @@
               aria-label="Xem câu chuyện Góc Desk trên trang tin tức"
             >
               <video
+                data-content-video-slot="home-community"
                 width="2700"
                 height="2160"
                 class="home-community-video"

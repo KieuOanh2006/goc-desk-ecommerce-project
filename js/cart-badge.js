@@ -2,6 +2,7 @@
     "use strict";
 
     const selector = '.site-shell-header a.icon-btn[href="cart.html"]';
+    let memberQuantity = null;
 
     function getLinks() {
         return document.querySelectorAll(selector);
@@ -23,10 +24,10 @@
     }
 
     function refresh() {
-        let quantity = 0;
+        let quantity = memberQuantity ?? 0;
 
         try {
-            quantity = cart?.summary?.().quantity || 0;
+            if (memberQuantity === null) quantity = cart?.summary?.().quantity || 0;
         } catch (_) {
             // Không hiển thị số lượng chưa được lưu.
         }
@@ -56,6 +57,11 @@
     }
 
     cart?.subscribe?.(refresh);
+    globalThis.addEventListener("gocdesk:cart-updated", (event) => {
+        memberQuantity = event.detail?.member ? Number(event.detail.quantity || 0) : null;
+        refresh();
+    });
+    globalThis.GocDeskCatalog?.ready?.then(refresh);
 
     window.addEventListener("pageshow", refresh);
 

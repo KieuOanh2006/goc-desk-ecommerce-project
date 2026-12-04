@@ -1,5 +1,6 @@
 /* Bộ lọc chủ đề và liên kết đọc bài trong Góc Desk Journal. */
-(() => {
+const contentReady = globalThis.GocDeskContent?.ready || Promise.resolve();
+contentReady.then(() => {
   const main = document.querySelector('.journal-main');
   if (!main) return;
   const filters = [...main.querySelectorAll('input[name="news-filter"]')];
@@ -53,4 +54,4 @@
   window.addEventListener('popstate', () => openArticle(location.hash));
   filterArticles();
   if (location.hash) openArticle(location.hash);
-})();
+});

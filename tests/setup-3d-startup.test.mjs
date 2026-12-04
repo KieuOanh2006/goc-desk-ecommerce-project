@@ -12,7 +12,7 @@ const sources = ['presets', 'state', 'scene'].map((name) => ({
 }));
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-function startStudio(entries = [], { blockedStorage = false } = {}) {
+async function startStudio(entries = [], { blockedStorage = false, catalogAvailable = true } = {}) {
   const storage = new Map(entries);
   const reads = [];
   const mutations = [];
@@ -32,12 +32,15 @@ function startStudio(entries = [], { blockedStorage = false } = {}) {
   const context = vm.createContext({
     URLSearchParams,
     location: { search: '' },
-    GocDeskCatalog: { products: [{ id: 'keyboard', colors: [{ id: 'black' }] }] },
+    GocDeskCatalog: { apiAvailable: catalogAvailable, products: [{ id: 'keyboard', colors: [{ id: 'black' }] }] },
     document: {
       getElementById(id) {
+        if (['studio-product-picker', 'studio-add-product', 'studio-remove-product', 'studio-add-setup-to-cart'].includes(id)) return null;
         assert.ok(elements.has(id), `Unexpected startup element: ${id}`);
         return elements.get(id);
       },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
     },
     localStorage: {
       getItem(key) {
@@ -82,19 +85,20 @@ function startStudio(entries = [], { blockedStorage = false } = {}) {
 
   const script = sources[2];
   assert.doesNotThrow(() => vm.runInContext(script.source, context, { filename: script.filename }));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(typeof listeners.get('studio-retry:click'), 'function', 'Retry must be wired after loading saved state');
   assert.equal(observations.length, 1, 'Startup must reach lazy renderer initialization');
   assert.equal(observations[0].element, elements.get('studio-canvas-wrap'));
   assert.equal(observations[0].observer.options.rootMargin, '180px 0px');
   assert.equal(normalizations.length, 1);
-  assert.deepEqual(normalizations[0].knownProductKeys, ['keyboard:black']);
+  assert.deepEqual(normalizations[0].knownProductKeys, catalogAvailable ? ['keyboard:black'] : null);
   assert.deepEqual(mutations, [], 'Reading saved layouts must not modify browser storage');
   assert.deepEqual([...storage], entries, 'Existing saved layouts must remain intact');
   return { reads, ...normalizations[0] };
 }
 
-test('starts a fresh 3D workspace and wires lazy loading and retry', () => {
-  const result = startStudio();
+test('starts a fresh 3D workspace and wires lazy loading and retry', async () => {
+  const result = await startStudio();
 
   assert.deepEqual(result.reads, [currentKey, previousKey, legacyKey]);
   assert.equal(result.saved, null);
@@ -102,13 +106,13 @@ test('starts a fresh 3D workspace and wires lazy loading and retry', () => {
   assert.ok(result.workspace.scenes.bedroom.present.includes('bed'));
 });
 
-test('starts from the current workspace before considering older saved layouts', () => {
+test('starts from the current workspace before considering older saved layouts', async () => {
   const saved = {
     version: 2,
     activeSceneId: 'window',
     scenes: { window: { deskColor: 'walnut', products: { 'keyboard:black': { x: 0.2, z: 0, surface: 'desk' } } } },
   };
-  const result = startStudio([
+  const result = await startStudio([
     [currentKey, JSON.stringify(saved)],
     [previousKey, '{invalid previous layout'],
     [legacyKey, '{invalid legacy layout'],
@@ -121,14 +125,14 @@ test('starts from the current workspace before considering older saved layouts',
   assert.equal(result.workspace.scenes.window.products['keyboard:black'].x, 0.2);
 });
 
-test('starts after reading the previous updated layout and preserves its migration input', () => {
+test('starts after reading the previous updated layout and preserves its migration input', async () => {
   const saved = {
     version: 1,
     deskColor: 'white',
     furniture: { desk: { x: 0.4, z: 0.1, rotation: 0 } },
     products: { 'keyboard:black': { x: 0.3, z: -0.1, surface: 'desk' } },
   };
-  const result = startStudio([[previousKey, JSON.stringify(saved)], [legacyKey, '{invalid legacy layout']]);
+  const result = await startStudio([[previousKey, JSON.stringify(saved)], [legacyKey, '{invalid legacy layout']]);
 
   assert.deepEqual(result.reads, [currentKey, previousKey]);
   assert.deepEqual(result.saved, saved);
@@ -136,9 +140,9 @@ test('starts after reading the previous updated layout and preserves its migrati
   assert.equal(result.workspace.scenes.bedroom.products['keyboard:black'].x, 0.3);
 });
 
-test('starts after passing the original product-position layout to migration', () => {
+test('starts after passing the original product-position layout to migration', async () => {
   const saved = { 'keyboard:black': { x: 0.4, z: 0.1, surface: 'desk' } };
-  const result = startStudio([[legacyKey, JSON.stringify(saved)]]);
+  const result = await startStudio([[legacyKey, JSON.stringify(saved)]]);
 
   assert.deepEqual(result.reads, [currentKey, previousKey, legacyKey]);
   assert.deepEqual(result.saved, saved);
@@ -146,8 +150,8 @@ test('starts after passing the original product-position layout to migration', (
   assert.deepEqual(result.workspace.scenes.window.products, {});
 });
 
-test('starts with defaults when current storage contains corrupt JSON without deleting any layouts', () => {
-  const result = startStudio([
+test('starts with defaults when current storage contains corrupt JSON without deleting any layouts', async () => {
+  const result = await startStudio([
     [currentKey, '{invalid current layout'],
     [previousKey, JSON.stringify({ deskColor: 'walnut' })],
     [legacyKey, JSON.stringify({ deskColor: 'white' })],
@@ -159,11 +163,23 @@ test('starts with defaults when current storage contains corrupt JSON without de
   assert.equal(result.workspace.scenes.bedroom.deskColor, 'oak');
 });
 
-test('starts with defaults when the browser blocks storage reads', () => {
-  const result = startStudio([[currentKey, 'saved data must survive']], { blockedStorage: true });
+test('starts with defaults when the browser blocks storage reads', async () => {
+  const result = await startStudio([[currentKey, 'saved data must survive']], { blockedStorage: true });
 
   assert.deepEqual(result.reads, [currentKey]);
   assert.equal(result.saved, null);
   assert.equal(result.workspace.activeSceneId, 'bedroom');
   assert.ok(result.workspace.scenes.bedroom.present.includes('desk'));
+});
+
+test('does not discard saved products when the live catalog request failed', async () => {
+  const saved = {
+    version: 2,
+    activeSceneId: 'bedroom',
+    scenes: { bedroom: { products: { '0123456789abcdef01234567|removed-from-current-catalog:blue': { x: 0.1, z: 0.2, surface: 'inventory', rotation: 0 } } } },
+  };
+  const result = await startStudio([[currentKey, JSON.stringify(saved)]], { catalogAvailable: false });
+
+  assert.equal(result.knownProductKeys, null);
+  assert.deepEqual(result.workspace.scenes.bedroom.products, saved.scenes.bedroom.products);
 });

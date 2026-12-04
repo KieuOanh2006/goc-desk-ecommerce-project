@@ -3,6 +3,7 @@ const validate = require('../../middlewares/validate');
 const { requireAuthSession } = require('../../middlewares/auth-session');
 const requireTrustedOrigin = require('../../middlewares/require-trusted-origin');
 const limitVerificationResendsByIp = require('../../middlewares/resend-rate-limit');
+const limitLoginAttemptsByIp = require('./login-rate-limit');
 const controller = require('./auth.controller');
 const {
   loginSchema,
@@ -30,7 +31,7 @@ router.post(
   limitVerificationResendsByIp,
   controller.resendVerification,
 );
-router.post('/login', requireTrustedOrigin, validate({ body: loginSchema }), controller.login);
+router.post('/login', requireTrustedOrigin, validate({ body: loginSchema }), limitLoginAttemptsByIp, controller.login);
 router.post('/logout', requireTrustedOrigin, controller.logout);
 router.get('/me', requireAuthSession, controller.me);
 router.patch('/password', requireTrustedOrigin, requireAuthSession, validate({ body: changePasswordSchema }), controller.changePassword);

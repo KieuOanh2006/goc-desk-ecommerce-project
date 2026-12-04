@@ -113,6 +113,11 @@ export async function run() {
     assert.ok(html.includes('has-photo-header'));
     assert.ok(html.includes('css/page-hero.css'));
     assert.ok(html.includes('class="subpage-hero warranty-banner"'));
+    assert.ok(html.includes('id="warranty-request-form"'));
+    assert.ok(html.includes('id="warranty-privacy-consent"'));
+    assert.ok(html.includes('id="warranty-request-reference"'));
+    assert.ok(source.includes("request('support/requests'"));
+    assert.ok(!html.includes('Kênh gửi yêu cầu và kích hoạt trực tuyến chưa được mở'));
   });
   return { passed: passed.length, checks: passed };
 }

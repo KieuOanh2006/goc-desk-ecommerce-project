@@ -26,7 +26,7 @@ function createContentRouter({ service = createContentService(), authenticate = 
   const router = express.Router();
   const admin = express.Router();
   const controller = createContentController(service);
-  admin.use(authenticate, authorizeRoles('admin', 'product_content_staff'));
+  const adminAccess = [authenticate, authorizeRoles('admin', 'product_content_staff')];
 
   router.get('/article-categories', validate({ query: articleCategoryListQuerySchema }), controller.list('articleCategories', true));
   router.get('/article-categories/:id', validate({ params: idParamsSchema }), controller.get('articleCategories', true));
@@ -35,23 +35,23 @@ function createContentRouter({ service = createContentService(), authenticate = 
   router.get('/contents', validate({ query: websiteContentListQuerySchema }), controller.list('websiteContents', true));
   router.get('/contents/:contentKey', validate({ params: contentKeyParamsSchema }), controller.get('websiteContents', true, { byKey: true }));
 
-  admin.get('/article-categories', validate({ query: articleCategoryListQuerySchema }), controller.list('articleCategories', false));
-  admin.get('/article-categories/:id', validate({ params: idParamsSchema }), controller.get('articleCategories', false));
-  admin.post('/article-categories', requireTrustedOrigin, validate({ body: createArticleCategorySchema }), controller.create('articleCategories'));
-  admin.patch('/article-categories/:id', requireTrustedOrigin, validate({ params: idParamsSchema, body: updateArticleCategorySchema }), controller.update('articleCategories'));
-  admin.delete('/article-categories/:id', requireTrustedOrigin, validate({ params: idParamsSchema }), controller.remove('articleCategories'));
+  admin.get('/article-categories', ...adminAccess, validate({ query: articleCategoryListQuerySchema }), controller.list('articleCategories', false));
+  admin.get('/article-categories/:id', ...adminAccess, validate({ params: idParamsSchema }), controller.get('articleCategories', false));
+  admin.post('/article-categories', ...adminAccess, requireTrustedOrigin, validate({ body: createArticleCategorySchema }), controller.create('articleCategories'));
+  admin.patch('/article-categories/:id', ...adminAccess, requireTrustedOrigin, validate({ params: idParamsSchema, body: updateArticleCategorySchema }), controller.update('articleCategories'));
+  admin.delete('/article-categories/:id', ...adminAccess, requireTrustedOrigin, validate({ params: idParamsSchema }), controller.remove('articleCategories'));
 
-  admin.get('/articles', validate({ query: adminArticleListQuerySchema }), controller.list('articles', false));
-  admin.get('/articles/:id', validate({ params: idParamsSchema }), controller.get('articles', false));
-  admin.post('/articles', requireTrustedOrigin, validate({ body: createArticleSchema }), controller.create('articles'));
-  admin.patch('/articles/:id', requireTrustedOrigin, validate({ params: idParamsSchema, body: updateArticleSchema }), controller.update('articles'));
-  admin.delete('/articles/:id', requireTrustedOrigin, validate({ params: idParamsSchema }), controller.remove('articles'));
+  admin.get('/articles', ...adminAccess, validate({ query: adminArticleListQuerySchema }), controller.list('articles', false));
+  admin.get('/articles/:id', ...adminAccess, validate({ params: idParamsSchema }), controller.get('articles', false));
+  admin.post('/articles', ...adminAccess, requireTrustedOrigin, validate({ body: createArticleSchema }), controller.create('articles'));
+  admin.patch('/articles/:id', ...adminAccess, requireTrustedOrigin, validate({ params: idParamsSchema, body: updateArticleSchema }), controller.update('articles'));
+  admin.delete('/articles/:id', ...adminAccess, requireTrustedOrigin, validate({ params: idParamsSchema }), controller.remove('articles'));
 
-  admin.get('/contents', validate({ query: adminWebsiteContentListQuerySchema }), controller.list('websiteContents', false));
-  admin.get('/contents/:id', validate({ params: idParamsSchema }), controller.get('websiteContents', false));
-  admin.post('/contents', requireTrustedOrigin, validate({ body: createWebsiteContentSchema }), controller.create('websiteContents'));
-  admin.patch('/contents/:id', requireTrustedOrigin, validate({ params: idParamsSchema, body: updateWebsiteContentSchema }), controller.update('websiteContents'));
-  admin.delete('/contents/:id', requireTrustedOrigin, validate({ params: idParamsSchema }), controller.remove('websiteContents'));
+  admin.get('/contents', ...adminAccess, validate({ query: adminWebsiteContentListQuerySchema }), controller.list('websiteContents', false));
+  admin.get('/contents/:id', ...adminAccess, validate({ params: idParamsSchema }), controller.get('websiteContents', false));
+  admin.post('/contents', ...adminAccess, requireTrustedOrigin, validate({ body: createWebsiteContentSchema }), controller.create('websiteContents'));
+  admin.patch('/contents/:id', ...adminAccess, requireTrustedOrigin, validate({ params: idParamsSchema, body: updateWebsiteContentSchema }), controller.update('websiteContents'));
+  admin.delete('/contents/:id', ...adminAccess, requireTrustedOrigin, validate({ params: idParamsSchema }), controller.remove('websiteContents'));
 
   router.use('/admin', admin);
   return router;

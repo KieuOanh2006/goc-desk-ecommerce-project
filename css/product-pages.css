@@ -269,6 +269,18 @@ h2 {
   background: #262626;
   color: #fff;
 }
+.product-card .card-add-to-cart:disabled {
+  border-color: #d2cec7;
+  background: #f2f0ec;
+  color: #6f6a63;
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+.product-card .card-add-to-cart:disabled:hover {
+  border-color: #d2cec7;
+  background: #f2f0ec;
+  color: #6f6a63;
+}
 .product-card .card-add-to-cart:focus-visible {
   outline: 2px solid #262626;
   outline-offset: 3px;
@@ -733,6 +745,9 @@ h2 {
 .product-detail {
   display: none;
   scroll-margin-top: 20px;
+}
+.api-product-detail > .product-detail {
+  display: block;
 }
 .product-detail.default-product {
   display: block;
@@ -1392,3 +1407,5 @@ h2 {
     padding: 10px 8px;
   }
 }
+.api-review-panel{margin:28px 0;padding:20px;border:1px solid #e2d8cf;border-radius:14px;background:#fff}.api-review-panel h2{margin:0 0 8px}.api-review-summary{color:#71583f;font-weight:700}.api-review-list{display:grid;gap:10px;margin:14px 0}.api-review-card{padding:14px;border-radius:10px;background:#f7f4f0}.api-review-card p{margin:8px 0}.api-review-card small{color:#74695f}.api-review-response{padding-left:12px;border-left:2px solid #9a754e;color:#5c4937}.api-review-form{display:grid;gap:10px;margin-top:18px}.api-review-form label{display:grid;gap:5px;font-weight:650}.api-review-form input,.api-review-form select,.api-review-form textarea{width:100%;padding:10px;border:1px solid #d8cdc3;border-radius:8px;font:inherit}.api-review-status[data-state=error]{color:#9b3a32}.api-review-status[data-state=success]{color:#3e6942}.favorite-toggle{margin-top:10px;min-height:40px;padding:8px 12px;border:1px solid #795d43;border-radius:8px;background:#fff;color:#503c2d;font:inherit;font-weight:700;cursor:pointer}
+.api-review-panel{margin:28px 0;padding:20px;border:1px solid #e2d8cf;border-radius:14px;background:#fff}.api-review-panel h2{margin:0 0 8px}.api-review-summary{color:#71583f;font-weight:700}.api-review-list{display:grid;gap:10px;margin:14px 0}.api-review-card{padding:14px;border-radius:10px;background:#f7f4f0}.api-review-card p{margin:8px 0}.api-review-card small{color:#74695f}.api-review-response{padding-left:12px;border-left:2px solid #9a754e;color:#5c4937}.api-review-form{display:grid;gap:10px;margin-top:18px}.api-review-form label{display:grid;gap:5px;font-weight:650}.api-review-form input,.api-review-form select,.api-review-form textarea{width:100%;padding:10px;border:1px solid #d8cdc3;border-radius:8px;font:inherit}.api-review-status[data-state=error]{color:#9b3a32}.api-review-status[data-state=success]{color:#3e6942}.favorite-toggle{margin-top:10px;min-height:40px;padding:8px 12px;border:1px solid #795d43;border-radius:8px;background:#fff;color:#503c2d;font:inherit;font-weight:700;cursor:pointer}

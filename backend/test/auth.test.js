@@ -1,3 +1,6 @@
+process.env.EMAIL_PROVIDER = 'smtp';
+delete process.env.RESEND_API_KEY;
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const argon2 = require('argon2');
@@ -16,6 +19,10 @@ const { normalizeVietnamMobilePhone } = require('../src/modules/auth/phone');
 const pool = require('../src/config/database');
 const { getActiveSession, isMemberRegistrationToken } = require('../src/modules/auth/auth.model');
 const { createPasswordService } = require('../src/modules/auth/password.service');
+const { createLoginRateLimiter } = require('../src/modules/auth/login-rate-limit');
+
+process.env.EMAIL_PROVIDER = 'smtp';
+delete process.env.RESEND_API_KEY;
 
 const activeMember = {
   id: 42,
@@ -94,6 +101,29 @@ test('registration validation rejects a Client supplied role', () => {
   assert.equal(result.success, false);
 });
 
+test('login rate limiter rejects repeated attempts by IP and expires its window', () => {
+  let now = 0;
+  const limiter = createLoginRateLimiter({ maxRequests: 2, windowMs: 60_000, now: () => now });
+  const request = { ip: '203.0.113.9' };
+  const headers = new Map();
+  const response = { set(name, value) { headers.set(name, value); } };
+  const invoke = () => {
+    let error;
+    limiter(request, response, (nextError) => { error = nextError; });
+    return error;
+  };
+
+  assert.equal(invoke(), undefined);
+  assert.equal(invoke(), undefined);
+  const limited = invoke();
+  assert.equal(limited.statusCode, 429);
+  assert.equal(limited.code, 'LOGIN_RATE_LIMITED');
+  assert.equal(headers.get('Retry-After'), '60');
+
+  now = 60_000;
+  assert.equal(invoke(), undefined);
+});
+
 test('public email verification cannot consume a staff invitation token', () => {
   assert.equal(isMemberRegistrationToken({ purpose: 'member_registration' }), true);
   assert.equal(isMemberRegistrationToken({ purpose: 'staff_invitation' }), false);
@@ -101,9 +131,10 @@ test('public email verification cannot consume a staff invitation token', () => 
 });
 
 test('SMTP configuration is required and missing configuration is never treated as delivered email', () => {
-  const names = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM', 'SMTP_FROM', 'CLIENT_ORIGIN', 'EMAIL_VERIFICATION_URL'];
+  const names = ['EMAIL_PROVIDER', 'RESEND_API_KEY', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM', 'SMTP_FROM', 'CLIENT_ORIGIN', 'EMAIL_VERIFICATION_URL'];
   const previous = new Map(names.map((name) => [name, process.env[name]]));
   for (const name of names) delete process.env[name];
+  process.env.EMAIL_PROVIDER = 'smtp';
   try {
     assert.throws(emailService.assertConfigured, (error) => error.statusCode === 503 && error.code === 'EMAIL_SERVICE_UNAVAILABLE');
   } finally {
@@ -115,14 +146,16 @@ test('SMTP configuration is required and missing configuration is never treated 
 });
 
 test('Gmail SMTP reads MAIL_FROM, removes App Password grouping spaces, and builds the verification URL from CLIENT_ORIGIN', () => {
-  const names = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM', 'SMTP_FROM', 'CLIENT_ORIGIN', 'EMAIL_VERIFICATION_URL', 'NODE_ENV'];
+  const names = ['EMAIL_PROVIDER', 'RESEND_API_KEY', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM', 'SMTP_FROM', 'CLIENT_ORIGIN', 'EMAIL_VERIFICATION_URL', 'NODE_ENV'];
   const previous = new Map(names.map((name) => [name, process.env[name]]));
   Object.assign(process.env, {
+    EMAIL_PROVIDER: 'smtp',
     SMTP_HOST: 'smtp.gmail.com', SMTP_PORT: '587', SMTP_SECURE: 'false',
     SMTP_USER: 'gocdesk.official@gmail.com', SMTP_PASSWORD: 'abcd efgh ijkl mnop',
     MAIL_FROM: 'Góc Desk <gocdesk.official@gmail.com>', SMTP_FROM: 'legacy@example.test',
     CLIENT_ORIGIN: 'http://127.0.0.1:5500', NODE_ENV: 'development',
   });
+  delete process.env.RESEND_API_KEY;
   delete process.env.EMAIL_VERIFICATION_URL;
   try {
     const config = emailService.getMailConfiguration();

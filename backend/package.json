@@ -6,12 +6,15 @@
   "main": "src/server.js",
   "type": "commonjs",
   "engines": {
-    "node": ">=22"
+    "node": "26.13.1"
   },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "nodemon src/server.js",
+    "build:frontend": "node scripts/build-frontend.js",
+    "start": "npm run build:frontend && node src/server.js",
+    "dev": "nodemon",
     "test": "node --test test",
+    "db:migrate": "node scripts/migrate-database.js",
+    "db:prepare-demo-qa": "node scripts/prepare-demo-qa.js",
     "email:test": "node scripts/test-email.js",
     "accounts:bootstrap": "node scripts/bootstrap-test-accounts.js"
   },
@@ -20,8 +23,10 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "multer": "^2.5.0",
     "mysql2": "^3.24.6",
     "nodemailer": "^10.6.1",
+    "sharp": "^0.35.6",
     "zod": "^4.6.6"
   },
   "devDependencies": {

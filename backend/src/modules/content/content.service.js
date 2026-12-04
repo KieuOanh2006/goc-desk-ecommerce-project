@@ -24,6 +24,15 @@ function mapDatabaseError(error, resource) {
 }
 
 function assertPublishable(resource, record) {
+  const isVideo = (resource === 'articles' && record.contentType === 'video')
+    || (resource === 'websiteContents' && record.contentType === 'video');
+  if (isVideo && typeof record.mediaUrl === 'string' && record.mediaUrl.trim()) {
+    let pathname = record.mediaUrl;
+    try { pathname = new URL(record.mediaUrl, 'https://gocdesk.invalid').pathname; } catch { /* schema rejects malformed media URLs */ }
+    if (!/\.(?:mp4|m4v|webm|ogv|ogg)$/i.test(pathname)) {
+      throw createApiError(422, 'UNSUPPORTED_VIDEO_FORMAT', 'Video cần là tệp MP4, WebM hoặc Ogg có thể phát trực tiếp.');
+    }
+  }
   if (record.status !== 'published') return;
   if (resource === 'articles') {
     const hasBody = typeof record.body === 'string' && record.body.trim().length > 0;

@@ -160,6 +160,40 @@ test('admin content endpoints enforce session role and trusted origin', async (t
   });
 });
 
+test('video content accepts direct browser-playable formats and rejects page URLs on partial updates', async () => {
+  let current = {
+    id: '9', contentType: 'video', status: 'draft', title: 'Video', body: null,
+    mediaUrl: 'https://cdn.example.test/clip.mp4?token=private',
+  };
+  const model = {
+    find: async () => current,
+    create: async (resource, input) => ({ id: '9', ...input }),
+    update: async (resource, id, input, { validate }) => {
+      const effective = { ...current, ...input };
+      validate({ current, effective });
+      current = effective;
+      return current;
+    },
+  };
+  const service = createContentService({ model });
+
+  await service.create('articles', {
+    title: 'Video', slug: 'video', contentType: 'video',
+    mediaUrl: 'https://cdn.example.test/clip.WEBM?token=private', status: 'draft',
+  });
+  await assert.rejects(
+    service.create('websiteContents', {
+      contentKey: 'home.video', contentType: 'video', mediaUrl: 'https://youtube.com/watch?v=abc', status: 'draft',
+    }),
+    (error) => error.statusCode === 422 && error.code === 'UNSUPPORTED_VIDEO_FORMAT',
+  );
+  current.mediaUrl = 'https://youtube.com/watch?v=abc';
+  await assert.rejects(
+    service.update('articles', '9', { status: 'published' }),
+    (error) => error.statusCode === 422 && error.code === 'UNSUPPORTED_VIDEO_FORMAT',
+  );
+});
+
 test('content model filters public article queries and binds search values', async () => {
   const calls = [];
   const database = {

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý đơn hàng | Góc Desk</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/admin.css"><link rel="stylesheet" href="css/admin-dashboard.css?v=brown-contrast-1"><link rel="stylesheet" href="css/admin-navigation.css?v=soft-1"><link rel="stylesheet" href="css/admin-orders.css"><link rel="stylesheet" href="css/admin-payment-lookup.css">
+  <script src="js/api-client.js" defer></script><script src="js/admin-auth.js" defer></script><script src="js/admin-orders.js" defer></script>
+</head>
+<body class="page-admin-orders">
+  <a class="admin-skip" href="#orders-main">Đến nội dung quản trị</a>
+  <div class="admin-auth-status" id="admin-auth-status"><p role="status">Đang kiểm tra quyền truy cập…</p><button type="button" hidden>Thử lại</button></div>
+  <main id="admin-area" data-admin-role="orders" hidden>
+    <aside class="admin-sidebar"><a class="admin-brand" href="index.html" aria-label="Góc Desk — Xem cửa hàng"><img src="images/logo1.png" width="156" alt="Góc Desk"><span class="admin-brand-caption">TRUNG TÂM QUẢN TRỊ</span></a><p class="admin-sidebar-label">ĐƠN HÀNG</p><div class="admin-sidebar-bottom"><span class="admin-role">Đơn hàng</span><a href="index.html">Xem cửa hàng ↗</a><button id="admin-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button></div></aside>
+    <section class="admin-content" id="orders-main" tabindex="-1">
+      <header><span>Không gian quản trị <span aria-hidden="true">/</span> <strong>Đơn hàng</strong></span><span class="orders-live-badge">Đơn hàng từ MySQL</span></header>
+      <div class="orders-heading"><div><p class="admin-eyebrow">VẬN HÀNH</p><h1>Quản lý đơn hàng</h1><p>Kiểm tra thông tin nhận hàng và cập nhật trạng thái theo đúng bước.</p></div><button class="orders-refresh" id="orders-refresh" type="button">Tải lại</button></div>
+      <p class="orders-status" id="orders-status" role="status" aria-live="polite">Đang tải đơn hàng…</p><div class="orders-list" id="orders-list"></div>
+      <section class="payments-lookup" aria-labelledby="payments-lookup-title"><div class="payments-lookup-heading"><div><p class="admin-eyebrow">ĐỐI SOÁT</p><h2 id="payments-lookup-title">Tra cứu giao dịch thanh toán</h2><p>Nhân viên hỗ trợ có thể kiểm tra trạng thái đơn và mã giao dịch VNPAY sandbox.</p></div><button class="orders-refresh" id="payments-refresh" type="button">Tải giao dịch</button></div><form class="payments-filter" id="payments-filter"><label>Tìm mã đơn hoặc mã tham chiếu<input name="q" maxlength="80" placeholder="Ví dụ: GD-…"></label><label>Trạng thái<select name="status"><option value="">Tất cả</option><option value="pending">Đang chờ</option><option value="succeeded">Thành công</option><option value="failed">Thất bại</option><option value="cancelled">Đã hủy</option></select></label><button class="orders-refresh" type="submit">Tra cứu</button></form><p class="payments-status" id="payments-status" role="status" aria-live="polite">Đang tải giao dịch…</p><div class="payments-list" id="payments-list"></div></section>
+      <footer class="dashboard-footer">Góc Desk · Quản lý đơn hàng</footer>
+    </section>
+  </main>
+</body>
+</html>
