@@ -1,5 +1,32 @@
-(function (root, catalog, studioState) {
+(async function (root, catalog, studioState) {
   'use strict';
+
+  await root.GocDeskStudioCloud?.ready;
+  await catalog?.ready;
+
+  async function publicStudioCollection(path) {
+    if (!root.GocDeskApi) return [];
+    const response = await root.GocDeskApi.request(path, { cache: 'no-store' });
+    const payload = await root.GocDeskApi.json(response);
+    if (!response.ok || payload.success === false || !Array.isArray(payload.data)) {
+      throw new Error(payload.message || 'Không thể tải cấu hình không gian 3D.');
+    }
+    return payload.data;
+  }
+
+  const studioMetadataResults = root.GocDeskApi
+    ? await Promise.allSettled([
+      publicStudioCollection('studio/rooms?limit=100'),
+      publicStudioCollection('studio/furniture-assets?limit=100'),
+      publicStudioCollection('studio/product-models?limit=100'),
+    ])
+    : [];
+  const studioMetadata = {
+    rooms: studioMetadataResults[0]?.status === 'fulfilled' ? studioMetadataResults[0].value : [],
+    furnitureAssets: studioMetadataResults[1]?.status === 'fulfilled' ? studioMetadataResults[1].value : [],
+    productModels: studioMetadataResults[2]?.status === 'fulfilled' ? studioMetadataResults[2].value : [],
+    failed: studioMetadataResults.some((result) => result.status === 'rejected'),
+  };
 
   const canvas = document.getElementById('studio-canvas');
   const canvasWrap = document.getElementById('studio-canvas-wrap');
@@ -9,6 +36,10 @@
   const inventory = document.getElementById('studio-inventory-list');
   const furnitureLibrary = document.getElementById('studio-furniture-library-list');
   const cartCount = document.getElementById('studio-cart-count');
+  const productPicker = document.getElementById('studio-product-picker');
+  const addProductButton = document.getElementById('studio-add-product');
+  const removeProductButton = document.getElementById('studio-remove-product');
+  const addSetupToCartButton = document.getElementById('studio-add-setup-to-cart');
   const storageKey = 'goc-desk:studio-layout:cap-nhat:v2';
   const previousStorageKey = 'goc-desk:studio-layout:cap-nhat:v1';
   const legacyStorageKey = 'goc-desk:studio-layout:v1';
@@ -17,20 +48,101 @@
   const cabinetColors = { oak: '#b18b67', walnut: '#684a35', white: '#dfd9cf' };
   const presets = root.GocDeskStudioPresets;
   const cart = root.GocDeskCart;
-  const productsById = new Map((catalog && catalog.products || []).map((product) => [product.id, product]));
+  const allProducts = catalog && catalog.products || [];
+  const productsById = new Map(allProducts.map((product) => [product.id, product]));
+  const productModelsBySlug = new Map(studioMetadata.productModels
+    .filter((model) => model.rendererType === 'procedural')
+    .map((model) => [String(model.productSlug), model]));
+  const configuredFurnitureKeys = new Set(studioMetadata.furnitureAssets
+    .filter((asset) => asset.isActive && asset.rendererType === 'procedural')
+    .map((asset) => String(asset.rendererKey)));
+
+  for (const room of studioMetadata.rooms) {
+    const scene = presets.sceneById[room.slug];
+    if (!scene) continue;
+    scene.name = room.name || scene.name;
+    scene.description = room.description || scene.description;
+    const roomButton = document.querySelector(`[data-scene="${room.slug}"]`);
+    const title = roomButton?.querySelector('strong');
+    const summary = roomButton?.querySelector('small');
+    if (title) title.textContent = scene.shortName || scene.name;
+    if (summary) summary.textContent = scene.name;
+
+    const config = room.roomConfig && typeof room.roomConfig === 'object' ? room.roomConfig : {};
+    if (config.room && Number.isFinite(config.room.minX) && Number.isFinite(config.room.maxX)
+      && Number.isFinite(config.room.minZ) && Number.isFinite(config.room.maxZ)) {
+      Object.assign(studioState.ROOM, config.room);
+    }
+    if (typeof config.backWindow === 'boolean') scene.backWindow = config.backWindow;
+    if (typeof config.balcony === 'boolean') scene.balcony = config.balcony;
+    if (config.cameraPresets && typeof config.cameraPresets === 'object') scene.cameraPresets = config.cameraPresets;
+    for (const placement of room.furniture || []) {
+      const key = String(placement.rendererKey || '');
+      if (placement.rendererType !== 'procedural' || !configuredFurnitureKeys.has(key)) continue;
+      if (!Object.hasOwn(studioState.FURNITURE_SIZE, key)) continue;
+      if ([placement.positionX, placement.positionZ, placement.rotation].every((value) => Number.isFinite(Number(value)))) {
+        scene.furniture[key] = { x: Number(placement.positionX), z: Number(placement.positionZ), rotation: Number(placement.rotation) };
+      }
+    }
+    if ((room.furniture || []).length) {
+      const configuredPresent = room.furniture.filter((item) => item.isPresent && item.rendererType === 'procedural'
+        && configuredFurnitureKeys.has(String(item.rendererKey)) && Object.hasOwn(studioState.FURNITURE_SIZE, item.rendererKey))
+        .map((item) => String(item.rendererKey));
+      if (configuredPresent.length) scene.present = configuredPresent;
+    }
+  }
+  for (const asset of studioMetadata.furnitureAssets) {
+    if (!asset.isActive || asset.rendererType !== 'procedural' || !asset.dimensions) continue;
+    if (!Object.hasOwn(studioState.FURNITURE_SIZE, asset.rendererKey)) continue;
+    const { width, depth, height } = asset.dimensions;
+    if ([width, depth, height].every((value) => Number.isFinite(Number(value)) && Number(value) > 0)) {
+      Object.assign(studioState.FURNITURE_SIZE[asset.rendererKey], { width: Number(width), depth: Number(depth), height: Number(height), label: asset.name });
+    }
+  }
+
+  document.querySelectorAll('[data-scene]').forEach((button) => {
+    button.hidden = Boolean(studioMetadata.rooms.length) && !studioMetadata.rooms.some((room) => room.slug === button.dataset.scene);
+  });
   const knownProductKeys = [];
   for (const product of productsById.values()) {
     for (const color of product.colors || []) knownProductKeys.push(product.id + ':' + color.id);
   }
+  const restoreProductKeys = !catalog || catalog.apiAvailable === false ? null : knownProductKeys;
 
   const params = new URLSearchParams(root.location.search);
-  const previewProduct = productsById.get(params.get('product')) || null;
+  const requestedVariantId = params.get('variantId');
+  const requestedProduct = productsById.get(params.get('product')) || null;
+  const previewProduct = requestedProduct && productModelsBySlug.has(requestedProduct.id) ? requestedProduct : null;
   const previewColor = previewProduct
-    ? previewProduct.colors.find((color) => color.id === params.get('color')) || previewProduct.colors[0]
+    ? previewProduct.colors.find((color) => String(color.variantId) === requestedVariantId && hasConfiguredProductVariant(previewProduct, color.variantId))
+      || previewProduct.colors.find((color) => (color.id === params.get('color') || color.legacyIds?.includes(params.get('color')))
+        && hasConfiguredProductVariant(previewProduct, color.variantId || color.id))
+      || previewProduct.colors.find((color) => hasConfiguredProductVariant(previewProduct, color.variantId || color.id))
     : null;
+  if (productPicker) {
+    for (const product of productsById.values()) {
+      const productModel = productModelsBySlug.get(product.id);
+      if (!productModel || !Array.isArray(productModel.variants)) continue;
+      const modeledVariants = new Set(productModel.variants.map((variant) => String(variant.id)));
+      for (const color of product.colors || []) {
+        if (!modeledVariants.has(String(color.variantId || color.id))) continue;
+        const option = new Option(`${product.name} · ${color.name}`, `${product.id}:${color.variantId || color.id}`);
+        option.disabled = Number(color.stockQuantity) <= 0;
+        productPicker.add(option);
+      }
+    }
+  }
 
   let storageWarning = '';
+  const metadataNotices = [];
+  if (studioMetadata.failed) metadataNotices.push('Một phần cấu hình 3D chưa tải được từ cửa hàng.');
+  if (!productModelsBySlug.size) metadataNotices.push('Chưa có sản phẩm có mô hình 3D đang hỗ trợ để thêm vào phòng.');
+  if (!configuredFurnitureKeys.size) metadataNotices.push('Nội thất đang dùng mẫu tích hợp; chưa có nội thất procedural được cấu hình từ cửa hàng.');
+  else if (studioMetadata.rooms.length && studioMetadata.rooms.every((room) => !(room.furniture || []).length)) metadataNotices.push('Bố trí nội thất phòng đang dùng mẫu tích hợp; cửa hàng chưa lưu vị trí nội thất cho từng phòng.');
+  if (!studioMetadata.rooms.length) metadataNotices.push('Chưa có phòng mẫu từ cửa hàng; đang hiển thị các khung phòng tích hợp.');
+  else if (studioMetadata.rooms.some((room) => !room.roomConfig?.room)) metadataNotices.push('Kích thước phòng đang dùng thông số mẫu của phiên bản.');
   let migratedLegacyLayout = false;
+  let previewDismissed = false;
   let workspace = loadWorkspace();
   let currentSceneId = workspace.activeSceneId;
   let layout = workspace.scenes[currentSceneId];
@@ -79,21 +191,21 @@
   function loadWorkspace() {
     try {
       const current = root.localStorage.getItem(storageKey);
-      if (current !== null) return studioState.normalizeWorkspace(JSON.parse(current), knownProductKeys);
+      if (current !== null) return studioState.normalizeWorkspace(JSON.parse(current), restoreProductKeys);
       const previous = root.localStorage.getItem(previousStorageKey);
       if (previous !== null) {
         migratedLegacyLayout = true;
-        return studioState.normalizeWorkspace(JSON.parse(previous), knownProductKeys);
+        return studioState.normalizeWorkspace(JSON.parse(previous), restoreProductKeys);
       }
       const legacy = root.localStorage.getItem(legacyStorageKey);
       if (legacy !== null) {
         migratedLegacyLayout = true;
-        return studioState.normalizeWorkspace(JSON.parse(legacy), knownProductKeys);
+        return studioState.normalizeWorkspace(JSON.parse(legacy), restoreProductKeys);
       }
     } catch (error) {
       storageWarning = 'Không đọc được bố cục đã lưu. Các thay đổi mới chỉ giữ trong phiên hiện tại.';
     }
-    return studioState.normalizeWorkspace(null, knownProductKeys);
+    return studioState.normalizeWorkspace(null, restoreProductKeys);
   }
 
   function saveWorkspace() {
@@ -111,7 +223,8 @@
   }
 
   function setStatus(message, state) {
-    const fullMessage = storageWarning && state !== 'error' ? message + ' ' + storageWarning : message;
+    const suffix = [storageWarning, state !== 'error' ? metadataNotices.join(' ') : ''].filter(Boolean).join(' ');
+    const fullMessage = suffix ? message + ' ' + suffix : message;
     status.textContent = fullMessage;
     status.dataset.state = state || 'info';
   }
@@ -395,7 +508,7 @@
     syncFurnitureScene();
   }
 
-  function productSize(product) {
+  function proceduralBaseSize(product) {
     const sizes = {
       keyboard: { width: 0.43, depth: 0.145, height: 0.05 },
       mouse: { width: 0.096, depth: 0.136, height: 0.06 },
@@ -407,6 +520,19 @@
     if (product.id === 'hs01') return { width: 0.18, depth: 0.18, height: 0.34 };
     if (product.id === 'cm02') return { width: 0.38, depth: 0.13, height: 0.08 };
     return { width: 0.66, depth: 0.25, height: 0.39 };
+  }
+
+  function productSize(product) {
+    const model = productModelsBySlug.get(product.id);
+    if (!model) return null;
+    const size = { width: Number(model.width), depth: Number(model.depth), height: Number(model.height) };
+    return Object.values(size).every((value) => Number.isFinite(value) && value > 0) ? size : null;
+  }
+
+  function hasConfiguredProductVariant(product, variantId) {
+    const model = productModelsBySlug.get(product.id);
+    return Boolean(productSize(product) && model && Array.isArray(model.variants)
+      && model.variants.some((variant) => String(variant.id) === String(variantId)));
   }
 
   function createProductModel(product, color) {
@@ -485,13 +611,15 @@
     }
 
     const size = productSize(product);
+    const baseSize = proceduralBaseSize(product);
+    group.scale.set(size.width / baseSize.width, size.height / baseSize.height, size.depth / baseSize.depth);
     const proxy = new root.THREE.Mesh(
-      createGeometry('pick:' + Math.max(size.width, 0.28) + ':' + Math.max(size.height, 0.24) + ':' + Math.max(size.depth, 0.26), () => new root.THREE.BoxGeometry(
-        Math.max(size.width, 0.28), Math.max(size.height, 0.24), Math.max(size.depth, 0.26),
+      createGeometry('pick:' + baseSize.width + ':' + baseSize.height + ':' + baseSize.depth, () => new root.THREE.BoxGeometry(
+        baseSize.width, baseSize.height, baseSize.depth,
       )),
       new root.THREE.MeshBasicMaterial({ transparent: true, opacity: 0, colorWrite: false, depthWrite: false }),
     );
-    proxy.position.y = Math.max(size.height, 0.24) / 2;
+    proxy.position.y = baseSize.height / 2;
     proxy.userData.pickProxy = true;
     group.add(proxy);
     group.userData.footprint = { width: size.width, depth: size.depth };
@@ -511,16 +639,21 @@
   }
 
   function currentEntries() {
-    const entries = cart ? cart.getItems().map((item) => ({
-      key: item.key || item.id + ':' + item.color.id,
-      product: item.product,
-      color: item.color,
-      quantity: item.quantity || 1,
-      preview: false,
-    })) : [];
-    if (previewProduct && previewColor && !entries.some((entry) => entry.product.id === previewProduct.id && entry.color.id === previewColor.id)) {
+    const entries = Object.keys(layout.products).flatMap((key) => {
+      const identity = key.includes('|') ? key.split('|').at(-1) : key;
+      const separator = identity.lastIndexOf(':');
+      if (separator < 1) return [];
+      const product = productsById.get(identity.slice(0, separator));
+      const variantId = identity.slice(separator + 1);
+      const color = product?.colors.find((item) => String(item.variantId || item.id) === variantId);
+      return product && color && hasConfiguredProductVariant(product, color.variantId || color.id)
+        ? [{ key, product, color, quantity: 1, preview: false }] : [];
+    });
+    if (!previewDismissed && previewProduct && previewColor && !entries.some((entry) => entry.product.id === previewProduct.id
+      && String(entry.color.variantId || entry.color.id) === String(previewColor.variantId || previewColor.id))) {
+      const variantId = String(previewColor.variantId || previewColor.id);
       entries.unshift({
-        key: previewProduct.id + ':' + previewColor.id,
+        key: 'preview01|' + previewProduct.id + ':' + variantId,
         product: previewProduct,
         color: previewColor,
         quantity: 1,
@@ -528,6 +661,93 @@
       });
     }
     return entries;
+  }
+
+  function countSavedProductsWithoutModels() {
+    return Object.keys(layout.products).filter((key) => {
+      const identity = key.includes('|') ? key.split('|').at(-1) : key;
+      const separator = identity.lastIndexOf(':');
+      const product = separator > 0 ? productsById.get(identity.slice(0, separator)) : null;
+      return Boolean(product && !hasConfiguredProductVariant(product, separator > 0 ? identity.slice(separator + 1) : ''));
+    }).length;
+  }
+
+  function addProductFromPicker() {
+    if (!ready || !productPicker?.value) return;
+    const separator = productPicker.value.lastIndexOf(':');
+    if (separator < 1) return setStatus('Sản phẩm đã chọn không hợp lệ.', 'error');
+    const product = productsById.get(productPicker.value.slice(0, separator));
+    const variantId = productPicker.value.slice(separator + 1);
+    const color = product?.colors.find((item) => String(item.variantId || item.id) === variantId);
+    if (!product || !color || !hasConfiguredProductVariant(product, variantId)) {
+      return setStatus('Sản phẩm chưa có cấu hình mô hình 3D đang hoạt động.', 'error');
+    }
+    if (Number(color.stockQuantity) <= 0) {
+      return setStatus('Biến thể này hiện không còn hàng để thêm vào setup.', 'error');
+    }
+    if (currentEntries().length >= 50) {
+      return setStatus('Mỗi phòng hỗ trợ tối đa 50 vật thể sản phẩm.', 'error');
+    }
+    const instanceId = root.crypto?.randomUUID
+      ? root.crypto.randomUUID().replaceAll('-', '')
+      : Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
+    const key = instanceId + '|' + product.id + ':' + variantId;
+    layout.products[key] = { x: 0, z: 0, surface: 'inventory', rotation: 0 };
+    syncScene();
+    selectProduct(key);
+    announceChange('Đã thêm ' + product.name + ' vào setup.', 'success');
+  }
+
+  function removeSelectedProduct() {
+    if (!selectedItemKey) return;
+    const item = sceneItems.get(selectedItemKey);
+    if (item?.entry.preview) {
+      previewDismissed = true;
+      const params = new URLSearchParams(root.location.search);
+      params.delete('product');
+      params.delete('color');
+      const query = params.toString();
+      root.history.replaceState(null, '', root.location.pathname + (query ? '?' + query : '') + root.location.hash);
+    }
+    delete layout.products[selectedItemKey];
+    selectedItemKey = null;
+    syncScene();
+    saveLayout();
+    updateHighlights();
+    setStatus('Đã xóa vật thể khỏi setup này. Giỏ hàng không bị thay đổi.', 'success');
+  }
+
+  async function addSetupToCart() {
+    const entries = currentEntries();
+    if (!entries.length) return;
+    const byVariant = new Map();
+    for (const entry of entries) {
+      const variantId = String(entry.color.variantId || entry.color.id);
+      const current = byVariant.get(variantId);
+      byVariant.set(variantId, {
+        productId: entry.product.id,
+        variantId,
+        quantity: (current?.quantity || 0) + 1,
+        stockQuantity: Number(entry.color.stockQuantity),
+        productName: entry.product.name,
+        colorName: entry.color.name,
+      });
+    }
+    const items = [...byVariant.values()];
+    const unavailable = items.find((item) => item.quantity > item.stockQuantity);
+    if (unavailable) {
+      setStatus(`${unavailable.productName} · ${unavailable.colorName}: số lượng trong setup vượt tồn kho hiện có (${unavailable.stockQuantity}).`, 'error');
+      return;
+    }
+    addSetupToCartButton.disabled = true;
+    try {
+      const result = await root.GocDeskMemberCart.addMany(items);
+      setStatus(`Đã thêm ${entries.length} vật thể (${items.length} biến thể) vào giỏ ${result.member ? 'thành viên' : 'trên thiết bị'}.`, 'success');
+    } catch (error) {
+      setStatus(error.message || 'Không thể thêm setup vào giỏ hàng.', 'error');
+    } finally {
+      renderInventory();
+    }
   }
 
   function shelfPosition(index) {
@@ -697,15 +917,20 @@
 
   function saveLayout() {
     const savedProducts = {};
+    for (const [key, transform] of Object.entries(layout.products)) {
+      const identity = key.includes('|') ? key.split('|').at(-1) : key;
+      const separator = identity.lastIndexOf(':');
+      const product = separator > 0 ? productsById.get(identity.slice(0, separator)) : null;
+      const variantId = separator > 0 ? identity.slice(separator + 1) : '';
+      if (!catalog?.apiAvailable || (product && !hasConfiguredProductVariant(product, variantId))) savedProducts[key] = transform;
+    }
     for (const [key, item] of sceneItems) {
-      if (item.placed) {
-        savedProducts[key] = {
-          x: item.localPosition.x,
-          z: item.localPosition.z,
-          surface: item.surface,
-          rotation: item.rotation || 0,
-        };
-      }
+      savedProducts[key] = {
+        x: item.placed ? item.localPosition.x : 0,
+        z: item.placed ? item.localPosition.z : 0,
+        surface: item.placed ? item.surface : 'inventory',
+        rotation: item.rotation || 0,
+      };
     }
     const currentTransforms = getFurnitureTransforms();
     layout = {
@@ -853,6 +1078,7 @@
     furnitureLibrary.replaceChildren();
     const symbols = { desk: '▱', cabinet: '▥', bed: '▰', chair: '♧', rug: '▤', plant: '♣' };
     for (const key of studioState.FURNITURE_KEYS) {
+      if (studioMetadata.furnitureAssets.length && !configuredFurnitureKeys.has(key)) continue;
       const present = layout.present.includes(key);
       const card = document.createElement('div');
       card.className = 'studio-furniture-card' + (present && selectedFurnitureKey === key ? ' is-selected' : '');
@@ -895,6 +1121,14 @@
       }
     }
     inventoryItems = new Map(entries.map((entry) => [entry.key, entry]));
+    inventory.querySelector('.studio-unavailable-items')?.remove();
+    const unavailableCount = countSavedProductsWithoutModels();
+    if (unavailableCount) {
+      const note = document.createElement('p');
+      note.className = 'studio-unavailable-items';
+      note.textContent = `${unavailableCount} món trong bố cục đã lưu chưa có mô hình 3D đang hoạt động. Bố cục vẫn được giữ trên thiết bị; cấu hình mô hình để hiển thị lại.`;
+      inventory.prepend(note);
+    }
     const keys = new Set(entries.map((entry) => entry.key));
 
     for (const [key, card] of cardNodes) {
@@ -909,7 +1143,7 @@
         const empty = document.createElement('p');
         empty.className = 'studio-inventory-empty';
         empty.textContent = ready
-          ? 'Chưa có sản phẩm trong giỏ. Thêm sản phẩm hoặc mở một sản phẩm để thử trong 3D.'
+          ? 'Chưa có sản phẩm trong setup. Chọn sản phẩm phía trên để thêm vào phòng.'
           : 'Sản phẩm trong giỏ sẽ xuất hiện ở đây khi không gian 3D tải xong.';
         inventory.appendChild(empty);
       }
@@ -927,8 +1161,11 @@
       }
     }
 
-    const quantity = entries.reduce((total, entry) => total + (entry.preview ? 0 : entry.quantity), 0);
+    const quantity = entries.length;
     cartCount.textContent = quantity + ' món';
+    if (addProductButton) addProductButton.disabled = !ready || !productPicker?.value;
+    if (removeProductButton) removeProductButton.disabled = !ready || !selectedItemKey;
+    if (addSetupToCartButton) addSetupToCartButton.disabled = !ready || !entries.length;
     updateModeUi();
   }
 
@@ -962,7 +1199,7 @@
     const details = item && item.placed
       ? (item.surface === 'floor' ? 'Đang ở sàn' : 'Đang ở bàn')
       : (cabinetGroup ? 'Chưa bố trí · Trong tủ' : 'Chưa bố trí');
-    const preview = entry.preview ? ' · Đang thử' : ' · SL ' + entry.quantity;
+    const preview = entry.preview ? ' · Đang xem' : ' · Một vật thể riêng';
     card.querySelector('img').src = entry.color.image;
     card.querySelector('strong').textContent = entry.product.name;
     card.querySelector('.studio-item-copy span').textContent = entry.color.name + ' · ' + details + preview;
@@ -977,6 +1214,14 @@
 
   function restoreProduct(item, saved) {
     if (!saved) return false;
+    if (saved.surface === 'inventory') {
+      item.placed = false;
+      item.surface = 'inventory';
+      item.localPosition = { x: 0, z: 0 };
+      item.rotation = saved.rotation || 0;
+      syncProductTransform(item);
+      return true;
+    }
     const candidate = {
       key: item.entry.key,
       category: item.entry.product.category,
@@ -1005,9 +1250,6 @@
       return;
     }
     const incoming = new Set(entries.map((entry) => entry.key));
-    for (const savedScene of Object.values(workspace.scenes)) {
-      for (const key of Object.keys(savedScene.products)) if (!incoming.has(key)) delete savedScene.products[key];
-    }
     for (const [key, item] of sceneItems) {
       if (incoming.has(key)) continue;
       if (gesture.itemKey === key) cancelGesture('Sản phẩm đã rời khỏi giỏ; thao tác kéo được hủy.');
@@ -1021,6 +1263,8 @@
       if (current) {
         current.entry = entry;
         current.placed = false;
+        current.surface = 'inventory';
+        current.localPosition = { x: 0, z: 0 };
         current.rotation = 0;
         if (!restoreProduct(current, layout.products[entry.key])) syncProductTransform(current);
         continue;
@@ -1539,7 +1783,7 @@
     item.placed = false;
     item.surface = 'inventory';
     item.lift = 0;
-    delete layout.products[key];
+    layout.products[key] = { x: 0, z: 0, surface: 'inventory', rotation: item.rotation || 0 };
     syncProductTransform(item);
     if (selectedItemKey === key) selectedItemKey = null;
     updateProductSupports();
@@ -1556,7 +1800,9 @@
       syncProductTransform(item);
     }
     selectedItemKey = null;
-    layout.products = {};
+    for (const [key, item] of sceneItems) {
+      layout.products[key] = { x: 0, z: 0, surface: 'inventory', rotation: item.rotation || 0 };
+    }
     updateProductSupports();
     renderInventory();
     updateHighlights();
@@ -1655,6 +1901,9 @@
   }
 
   function addFurniture(key) {
+    if (studioMetadata.furnitureAssets.length && !configuredFurnitureKeys.has(key)) {
+      return setStatus('Nội thất này chưa có cấu hình hoạt động từ cửa hàng.', 'error');
+    }
     if (layout.present.includes(key)) return selectFurniture(key);
     const scenePreset = presets.sceneById[currentSceneId];
     const desired = Object.assign({}, scenePreset.furniture[key]);
@@ -1873,6 +2122,11 @@
         setStatus('Đã chọn ' + sceneItems.get(button.dataset.itemKey).entry.product.name + '. Có thể dùng nút đặt vị trí hoặc bật tương tác để kéo.', 'info');
       }
     });
+
+    productPicker?.addEventListener('change', renderInventory);
+    addProductButton?.addEventListener('click', addProductFromPicker);
+    removeProductButton?.addEventListener('click', removeSelectedProduct);
+    addSetupToCartButton?.addEventListener('click', addSetupToCart);
 
     document.getElementById('studio-interaction-toggle').addEventListener('click', () => setInteraction(!interactionEnabled));
     document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => setMode(button.dataset.mode)));

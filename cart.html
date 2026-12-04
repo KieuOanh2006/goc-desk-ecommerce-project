@@ -10,9 +10,13 @@
       content="Giao diện giỏ hàng Góc Desk với sản phẩm, số lượng, mã ưu đãi và tóm tắt đơn hàng."
     />
     <link rel="stylesheet" href="css/cart.css" />
+    <link rel="stylesheet" href="css/cart-live.css" />
     <link rel="stylesheet" href="css/site-shell.css" />
     <script src="js/product-data.js" defer></script>
+    <script src="js/api-client.js" defer></script>
+    <script src="js/api-catalog.js" defer></script>
     <script src="js/cart-store.js" defer></script>
+    <script src="js/cart-api.js" defer></script>
     <script src="js/cart-badge.js" defer></script>
     <script src="js/catalog-utils.js" defer></script>
     <script src="js/cart.js" defer></script>
@@ -120,8 +124,7 @@
               </div>
             </section>
             <p class="gd-demo-note" id="gd-demo-note">
-              Giỏ hàng được lưu trên trình duyệt này. Giá là giá tham khảo; đặt
-              hàng và áp mã ưu đãi chưa được mở.
+              Giá và tồn kho được xác minh lại khi đặt hàng. Đăng nhập để đồng bộ giỏ và tiếp tục thanh toán COD.
             </p>
           </section>
           <aside class="gd-summary" aria-labelledby="gd-summary-heading">
@@ -139,11 +142,11 @@
               </div>
               <div>
                 <dt>Ưu đãi</dt>
-                <dd>0₫</dd>
+                <dd id="gd-voucher-discount">0 ₫</dd>
               </div>
               <div class="gd-shipping">
                 <dt>Phí vận chuyển</dt>
-                <dd>Tính ở bước giao hàng</dd>
+                <dd id="gd-shipping-fee">Tính ở bước giao hàng</dd>
               </div>
               <div class="gd-coupon-control">
                 <label class="gd-sr-only" for="gd-coupon-input">Mã ưu đãi</label
@@ -165,7 +168,6 @@
             <button
               class="gd-checkout"
               type="button"
-              disabled
               aria-describedby="gd-demo-note"
             >
               Tiến hành đặt hàng

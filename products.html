@@ -14,8 +14,11 @@
     <link rel="stylesheet" href="css/products-banner.css" />
 
     <script src="js/product-data.js" defer></script>
+    <script src="js/api-client.js" defer></script>
+    <script src="js/api-catalog.js" defer></script>
     <script src="js/catalog-utils.js" defer></script>
     <script src="js/cart-store.js" defer></script>
+    <script src="js/cart-api.js" defer></script>
     <script src="js/cart-buttons.js" defer></script>
     <script src="js/products.js" defer></script>
     <script src="js/cart-badge.js" defer></script>
@@ -69,7 +72,7 @@
                 </button>
               </div>
 
-              <fieldset>
+              <fieldset data-filter-group="category">
                 <legend>Danh mục</legend>
                 <label
                   ><input type="checkbox" name="category" value="keyboard" />
@@ -97,7 +100,7 @@
                 >
               </fieldset>
 
-              <fieldset>
+              <fieldset data-filter-group="price">
                 <legend>Khoảng giá</legend>
                 <label
                   ><input type="radio" name="price" value="all" checked /> Tất
@@ -117,7 +120,7 @@
                 >
               </fieldset>
 
-              <fieldset>
+              <fieldset data-filter-group="brand">
                 <legend>Thương hiệu</legend>
                 <label
                   ><input type="checkbox" name="brand" value="HyperWork" />
@@ -125,7 +128,7 @@
                 >
               </fieldset>
 
-              <fieldset class="filter-colors">
+              <fieldset class="filter-colors" data-filter-group="color">
                 <legend>Màu sắc</legend>
                 <label
                   ><input type="checkbox" name="color" value="black" /><i
@@ -177,7 +180,7 @@
                 >
               </fieldset>
 
-              <fieldset>
+              <fieldset data-filter-group="use">
                 <legend>Nhu cầu</legend>
                 <label
                   ><input type="checkbox" name="use" value="work" /> Làm
@@ -466,8 +469,8 @@
             </div>
 
             <p class="price-note">
-              Giá tham khảo cho phiên bản gốc. Phối màu bổ sung là ảnh minh họa
-              thiết kế.
+              Giá và tình trạng còn hàng được cập nhật theo từng biến thể. Chọn
+              màu sắc để xem thông tin tương ứng.
             </p>
           </section>
         </div>

@@ -84,7 +84,7 @@
       version: VERSION,
       deskColor: 'oak',
       cabinetColor: 'oak',
-      present: FURNITURE_KEYS.slice(),
+      present: Array.isArray(scene.present) ? scene.present.filter((key) => FURNITURE_KEYS.includes(key)) : FURNITURE_KEYS.slice(),
       furniture,
       products: {},
     };
@@ -208,12 +208,14 @@
     const products = {};
     const sourceProducts = isRecord(saved.products) ? saved.products : {};
     for (const [key, source] of Object.entries(sourceProducts)) {
-      if ((allowed && !allowed.has(key)) || !isRecord(source) || !Number.isFinite(source.x) || !Number.isFinite(source.z)) continue;
+      const identity = key.includes('|') ? key.slice(key.lastIndexOf('|') + 1) : key;
+      if ((allowed && !allowed.has(key) && !allowed.has(identity))
+        || !isRecord(source) || !Number.isFinite(source.x) || !Number.isFinite(source.z)) continue;
       if (Math.abs(source.x) > 5 || Math.abs(source.z) > 5) continue;
       products[key] = {
         x: source.x,
         z: source.z,
-        surface: source.surface === 'floor' ? 'floor' : 'desk',
+        surface: ['desk', 'floor', 'inventory'].includes(source.surface) ? source.surface : 'desk',
         rotation: normalizeRotation(source.rotation),
       };
     }
@@ -256,7 +258,11 @@
       if (allowed && !allowed.has(key)) continue;
       if (!isRecord(item) || !Number.isFinite(item.x) || !Number.isFinite(item.z)) continue;
       if (Math.abs(item.x) > 5 || Math.abs(item.z) > 5) continue;
-      products[key] = { x: item.x, z: item.z, surface: item.surface === 'floor' ? 'floor' : 'desk' };
+      products[key] = {
+        x: item.x,
+        z: item.z,
+        surface: ['desk', 'floor', 'inventory'].includes(item.surface) ? item.surface : 'desk',
+      };
     }
     const furniture = {};
     for (const key of ['desk', 'cabinet']) {

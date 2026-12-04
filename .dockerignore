@@ -1,0 +1,17 @@
+.git
+.github
+.vscode
+.agents
+.codex
+.aws
+**/node_modules
+/backend/dist
+**/.env
+**/.env.*
+**/*.log
+/docs
+/plans
+/tests
+/backend/test
+/database
+/__codex-figma-scene.html

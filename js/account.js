@@ -81,11 +81,7 @@
     }
 
     function getApiEndpoint(path) {
-        const defaultBase = window.location.protocol === 'https:'
-            ? window.location.origin
-            : `http://${window.location.hostname}:3000`;
-        const apiBase = window.GOCDESK_API_BASE_URL || defaultBase;
-        return new URL(`/api/${path}`, apiBase);
+        return window.GocDeskApi.url(path);
     }
 
     function parseVietnamPhoneInput(value) {
@@ -204,7 +200,7 @@
             setButtonLoading(form.querySelector('button[type="submit"]'), true, 'Xác nhận');
             try {
                 const body = invitation ? { token, password: password.value } : { token, newPassword: password.value };
-                const response = await fetch(getAuthEndpoint(endpoint), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                const response = await window.GocDeskApi.request(getAuthEndpoint(endpoint), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
                 const payload = await readApiPayload(response);
                 if (!response.ok) throw new Error(payload.message || 'Liên kết không hợp lệ hoặc đã hết hạn.');
                 pageUrl.searchParams.delete(invitation ? 'invitation' : 'resetPassword'); window.history.replaceState(null, '', `${pageUrl.pathname}${pageUrl.search}${pageUrl.hash}`);
@@ -334,7 +330,7 @@
             setStatus(status, 'Đang đăng nhập…');
 
             try {
-                const response = await fetch(getAuthEndpoint('login'), {
+                const response = await window.GocDeskApi.request(getAuthEndpoint('login'), {
                     method: 'POST',
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
@@ -378,7 +374,7 @@
         setButtonLoading(button, true, 'Đăng nhập quản trị');
         setStatus(status, 'Đang xác thực tài khoản quản trị…');
         try {
-            const response = await fetch(getAuthEndpoint('login'), {
+            const response = await window.GocDeskApi.request(getAuthEndpoint('login'), {
                 method: 'POST', credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ identity: form.elements.identity.value.trim(), password: passwordInput.value, rememberMe: false }),
@@ -389,7 +385,7 @@
             if (!user) throw new Error('Backend chưa xác nhận được phiên đăng nhập.');
             const adminHome = window.GDAdminAuth.homeFor(user.role);
             if (!adminHome) {
-                await fetch(getAuthEndpoint('logout'), { method: 'POST', credentials: 'include' });
+                await window.GocDeskApi.request(getAuthEndpoint('logout'), { method: 'POST', credentials: 'include' });
                 throw new Error('Tài khoản này không có quyền quản trị.');
             }
             window.location.assign(adminHome);
@@ -452,7 +448,7 @@
             setStatus(status, 'Đang gửi yêu cầu đăng ký…');
 
             try {
-                const response = await fetch(getAuthEndpoint('register'), {
+                const response = await window.GocDeskApi.request(getAuthEndpoint('register'), {
                     method: 'POST',
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
@@ -463,7 +459,7 @@
                         password,
                     }),
                 });
-                const payload = await response.json().catch(() => ({}));
+                const payload = await window.GocDeskApi.json(response);
                 if (!response.ok) throw new Error(payload.message || 'Chưa thể đăng ký. Vui lòng kiểm tra thông tin và thử lại.');
                 setStatus(status, payload.message || 'Đăng ký thành công. Vui lòng kiểm tra email để xác minh tài khoản.', 'success');
                 const resendForm = document.getElementById('resend-verification-form');
@@ -494,7 +490,7 @@
         setButtonLoading(button, true, 'Gửi lại email');
         setStatus(document.getElementById('resend-verification-status'), 'Đang gửi yêu cầu…');
         try {
-            const response = await fetch(getAuthEndpoint('verify-email/resend'), {
+            const response = await window.GocDeskApi.request(getAuthEndpoint('verify-email/resend'), {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
@@ -522,7 +518,7 @@
         const button = form.querySelector('[type="submit"]');
         setButtonLoading(button, true, 'Gửi yêu cầu khôi phục');
         try {
-            const response = await fetch(getAuthEndpoint('forgot-password'), {
+            const response = await window.GocDeskApi.request(getAuthEndpoint('forgot-password'), {
                 method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: form.elements.email.value.trim() }),
             });
@@ -535,11 +531,11 @@
 
 
     async function readApiPayload(response) {
-        return response.json().catch(() => ({}));
+        return window.GocDeskApi.json(response);
     }
 
     async function loadCurrentMember() {
-        const response = await fetch(getAuthEndpoint('me'), { credentials: 'include' });
+        const response = await window.GocDeskApi.request(getAuthEndpoint('me'), { credentials: 'include' });
         const payload = await readApiPayload(response);
         if (response.status === 401) return null;
         if (!response.ok) {
@@ -588,6 +584,37 @@
         initializeMemberTools();
         loadAddresses().catch((error) => setStatus(document.getElementById('address-status'), error.message, 'error'));
         loadLoyalty();
+        loadOrders();
+        const nextPage = new URL(window.location.href).searchParams.get('next');
+        const guestCartMerge = nextPage === 'review' ? null : window.GocDeskMemberCart?.mergeGuestCart(user);
+        if (nextPage === 'checkout' && guestCartMerge) {
+            guestCartMerge.then((result) => {
+                if (result?.retainedCount) sessionStorage.setItem('gocdesk:cart-merge-notice', String(result.retainedCount));
+                window.location.replace('checkout.html');
+            }).catch((error) => {
+                setStatus(document.getElementById('profile-status'), error.message || 'Chưa gộp được giỏ hàng.', 'error');
+            });
+        } else if (nextPage === 'studio' && guestCartMerge) {
+            const setupId = new URL(window.location.href).searchParams.get('loadSetupId');
+            if (/^[1-9][0-9]{0,19}$/.test(setupId || '')) {
+                guestCartMerge.then(() => window.location.replace('setup-3d.html?loadSetupId=' + encodeURIComponent(setupId))).catch((error) => {
+                    setStatus(document.getElementById('profile-status'), error.message || 'Chưa gộp được giỏ hàng.', 'error');
+                });
+            }
+        } else if (nextPage === 'review') {
+            const productSlug = new URL(window.location.href).searchParams.get('productSlug');
+            const orderItemId = new URL(window.location.href).searchParams.get('orderItemId');
+            if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(productSlug || '')) {
+                const query = new URLSearchParams({ orderItemId: /^[1-9][0-9]{0,19}$/.test(orderItemId || '') ? orderItemId : '' });
+                const goToReview = () => window.location.replace(`product-detail.html?${query.toString()}#${encodeURIComponent(productSlug)}`);
+                if (guestCartMerge) guestCartMerge.catch((error) => { setStatus(document.getElementById('profile-status'), error.message || 'Chưa gộp được giỏ hàng.', 'error'); });
+                goToReview();
+            } else guestCartMerge?.catch(() => {});
+        } else {
+            guestCartMerge?.catch((error) => {
+                setStatus(document.getElementById('profile-status'), error.message || 'Chưa gộp được giỏ hàng.', 'error');
+            });
+        }
         if (scrollIntoView) dashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
@@ -602,7 +629,7 @@
             if (form.elements.newPassword.value !== form.elements.confirmPassword.value) { setStatus(form.querySelector('.form-status'), 'Mật khẩu xác nhận chưa khớp.', 'error'); return; }
             const button = form.querySelector('button');
             try {
-                const response = await fetch(getAuthEndpoint('password'), { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentPassword: form.elements.currentPassword.value, newPassword: form.elements.newPassword.value }) });
+                const response = await window.GocDeskApi.request(getAuthEndpoint('password'), { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentPassword: form.elements.currentPassword.value, newPassword: form.elements.newPassword.value }) });
                 const payload = await readApiPayload(response); if (!response.ok) throw new Error(payload.message || 'Không thể cập nhật mật khẩu.');
                 form.reset(); showGuest(payload.message || 'Mật khẩu đã đổi. Hãy đăng nhập lại.', 'success'); showAuthPanel('login');
             } catch (error) { setStatus(form.querySelector('.form-status'), error.message, 'error'); }
@@ -613,7 +640,7 @@
         const logoutOthers = document.createElement('button'); logoutOthers.type = 'button'; logoutOthers.textContent = 'Đăng xuất thiết bị khác'; tools.append(logoutOthers);
         const list = document.createElement('div'); list.id = 'member-session-list'; tools.append(list);
         logoutOthers.addEventListener('click', async () => {
-            try { const response = await fetch(getAuthEndpoint('sessions/logout-others'), { method: 'POST', credentials: 'include' }); const payload = await readApiPayload(response); if (!response.ok) throw new Error(payload.message || 'Không thể thu hồi phiên.'); await loadSessions(); }
+            try { const response = await window.GocDeskApi.request(getAuthEndpoint('sessions/logout-others'), { method: 'POST', credentials: 'include' }); const payload = await readApiPayload(response); if (!response.ok) throw new Error(payload.message || 'Không thể thu hồi phiên.'); await loadSessions(); }
             catch (error) { setStatus(document.getElementById('profile-status'), error.message, 'error'); }
         });
         profile.append(tools); loadSessions();
@@ -622,12 +649,12 @@
     async function loadSessions() {
         const root = document.getElementById('member-session-list'); if (!root) return;
         try {
-            const response = await fetch(getAuthEndpoint('sessions'), { credentials: 'include' }); const payload = await readApiPayload(response);
+            const response = await window.GocDeskApi.request(getAuthEndpoint('sessions'), { credentials: 'include' }); const payload = await readApiPayload(response);
             if (!response.ok) throw new Error(payload.message || 'Không thể tải phiên đăng nhập.');
             root.replaceChildren();
             for (const session of payload.data.sessions || []) {
                 const item = document.createElement('p'); item.textContent = `${session.browser} · ${session.operatingSystem}${session.isCurrent ? ' · Thiết bị này' : ''}`;
-                if (!session.isCurrent) { const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Thu hồi'; button.addEventListener('click', async () => { try { const result = await fetch(getAuthEndpoint(`sessions/${encodeURIComponent(session.sessionId)}`), { method: 'DELETE', credentials: 'include' }); const body = await readApiPayload(result); if (!result.ok) throw new Error(body.message || 'Không thể thu hồi phiên.'); await loadSessions(); } catch (error) { setStatus(document.getElementById('profile-status'), error.message, 'error'); } }); item.append(button); }
+                if (!session.isCurrent) { const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Thu hồi'; button.addEventListener('click', async () => { try { const result = await window.GocDeskApi.request(getAuthEndpoint(`sessions/${encodeURIComponent(session.sessionId)}`), { method: 'DELETE', credentials: 'include' }); const body = await readApiPayload(result); if (!result.ok) throw new Error(body.message || 'Không thể thu hồi phiên.'); await loadSessions(); } catch (error) { setStatus(document.getElementById('profile-status'), error.message, 'error'); } }); item.append(button); }
                 root.append(item);
             }
         } catch (error) { root.textContent = error.message; }
@@ -644,7 +671,7 @@
         authStateRevision += 1;
 
         try {
-            const response = await fetch(getAuthEndpoint('verify-email'), {
+            const response = await window.GocDeskApi.request(getAuthEndpoint('verify-email'), {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
@@ -733,6 +760,10 @@
 
             // Hiển thị nội dung tương ứng.
             showDashboardView(target);
+            if (target === 'setups') loadSavedSetups();
+            if (target === 'support') loadSupportConversations();
+            if (target === 'favorites') loadFavorites();
+            if (target === 'viewed') loadViewedProducts();
         });
     });
 
@@ -750,7 +781,7 @@
                 authStateRevision += 1;
                 if (button) button.disabled = true;
                 try {
-                    const response = await fetch(getAuthEndpoint('logout'), {
+                    const response = await window.GocDeskApi.request(getAuthEndpoint('logout'), {
                         method: 'POST',
                         credentials: 'include',
                     });
@@ -794,7 +825,7 @@
             const button = form.querySelector('[type="submit"]');
             setButtonLoading(button, true, 'Lưu thay đổi');
             try {
-                const response = await fetch(getApiEndpoint('users/me'), { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fullName: form.elements.name.value.trim(), phone: form.elements.phone.value.trim() }) });
+                const response = await window.GocDeskApi.request(getApiEndpoint('users/me'), { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fullName: form.elements.name.value.trim(), phone: form.elements.phone.value.trim() }) });
                 const payload = await readApiPayload(response);
                 if (!response.ok) throw new Error(payload.message || 'Không thể cập nhật hồ sơ.');
                 showMemberDashboard(payload.data.user, 'Hồ sơ đã được cập nhật.', false, true);
@@ -819,7 +850,7 @@
             const button = form.querySelector('[type="submit"]');
             setButtonLoading(button, true, addressId ? 'Cập nhật địa chỉ' : 'Lưu địa chỉ');
             try {
-                const response = await fetch(getApiEndpoint(`users/me/addresses${addressId ? `/${encodeURIComponent(addressId)}` : ''}`), { method: addressId ? 'PATCH' : 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(address) });
+                const response = await window.GocDeskApi.request(getApiEndpoint(`users/me/addresses${addressId ? `/${encodeURIComponent(addressId)}` : ''}`), { method: addressId ? 'PATCH' : 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(address) });
                 const payload = await readApiPayload(response);
                 if (!response.ok) throw new Error(payload.message || 'Không thể lưu địa chỉ.');
                 form.reset(); delete form.dataset.addressId;
@@ -832,7 +863,7 @@
     );
 
     async function loadAddresses() {
-        const response = await fetch(getApiEndpoint('users/me/addresses'), { credentials: 'include' });
+        const response = await window.GocDeskApi.request(getApiEndpoint('users/me/addresses'), { credentials: 'include' });
         const payload = await readApiPayload(response);
         if (!response.ok) throw new Error(payload.message || 'Không thể tải địa chỉ.');
         const root = document.getElementById('address-list');
@@ -856,7 +887,7 @@
             const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Xóa';
             remove.addEventListener('click', async () => {
                 if (!window.confirm('Xóa địa chỉ này?')) return;
-                try { const result = await fetch(getApiEndpoint(`users/me/addresses/${encodeURIComponent(item.id)}`), { method: 'DELETE', credentials: 'include' }); const body = await readApiPayload(result); if (!result.ok) throw new Error(body.message || 'Không thể xóa địa chỉ.'); await loadAddresses(); }
+                try { const result = await window.GocDeskApi.request(getApiEndpoint(`users/me/addresses/${encodeURIComponent(item.id)}`), { method: 'DELETE', credentials: 'include' }); const body = await readApiPayload(result); if (!result.ok) throw new Error(body.message || 'Không thể xóa địa chỉ.'); await loadAddresses(); }
                 catch (error) { setStatus(document.getElementById('address-status'), error.message, 'error'); }
             });
             card.append(text, edit, remove); root.append(card);
@@ -871,33 +902,416 @@
     async function loadLoyalty() {
         try {
             const [overviewResponse, rewardResponse, transactionResponse, redemptionResponse] = await Promise.all([
-                fetch(getApiEndpoint('loyalty/me'), { credentials: 'include' }),
-                fetch(getApiEndpoint('loyalty/rewards'), { credentials: 'include' }),
-                fetch(getApiEndpoint('loyalty/transactions'), { credentials: 'include' }),
-                fetch(getApiEndpoint('loyalty/redemptions'), { credentials: 'include' }),
+                window.GocDeskApi.request(getApiEndpoint('loyalty/me'), { credentials: 'include' }),
+                window.GocDeskApi.request(getApiEndpoint('loyalty/rewards'), { credentials: 'include' }),
+                window.GocDeskApi.request(getApiEndpoint('loyalty/transactions'), { credentials: 'include' }),
+                window.GocDeskApi.request(getApiEndpoint('loyalty/redemptions'), { credentials: 'include' }),
             ]);
             const [overview, rewards, transactions, redemptions] = await Promise.all([readApiPayload(overviewResponse), readApiPayload(rewardResponse), readApiPayload(transactionResponse), readApiPayload(redemptionResponse)]);
             if (!overviewResponse.ok || !rewardResponse.ok || !transactionResponse.ok || !redemptionResponse.ok) throw new Error('Không thể tải thông tin điểm thưởng.');
-            document.getElementById('loyalty-balance').textContent = `${overview.data.overview.pointsBalance} điểm`;
-            document.getElementById('loyalty-tier').textContent = overview.data.overview.tier?.name || 'Chưa có hạng thành viên được cấu hình';
+            const memberOverview = overview.data?.overview;
+            if (!memberOverview) throw new Error('Không thể tải thông tin thành viên.');
+            document.getElementById('loyalty-balance').textContent = `${memberOverview.pointsBalance} điểm`;
+            document.getElementById('loyalty-tier').textContent = memberOverview.tier?.name || 'Chưa có hạng thành viên';
             const rewardRoot = document.getElementById('loyalty-rewards'); rewardRoot.replaceChildren();
             const rewardsList = rewards.data.rewards || [];
-            if (!rewardsList.length) rewardRoot.textContent = 'Hiện chưa có phần thưởng được cấu hình.';
+            if (!rewardsList.length) rewardRoot.textContent = 'Hiện chưa có phần thưởng nào.';
             for (const reward of rewardsList) {
                 const row = document.createElement('p'); row.textContent = `${reward.name} · ${reward.pointsCost} điểm `;
                 const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Đổi';
                 button.addEventListener('click', async () => {
-                    try { const response = await fetch(getApiEndpoint('loyalty/redeem'), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rewardId: reward.id }) }); const payload = await readApiPayload(response); if (!response.ok) throw new Error(payload.message || 'Không thể đổi thưởng.'); await loadLoyalty(); }
+                    try {
+                        const response = await window.GocDeskApi.request(getApiEndpoint('loyalty/redeem'), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rewardId: reward.id }) });
+                        const payload = await readApiPayload(response);
+                        if (!response.ok) throw new Error(payload.message || 'Không thể đổi thưởng.');
+                        const voucherCode = payload.data?.redemption?.voucherCode;
+                        await loadLoyalty();
+                        if (voucherCode) {
+                            const message = 'Đã đổi thành công. Mã voucher: ' + voucherCode;
+                            const notice = document.createElement('p'); notice.className = 'loyalty-voucher-code'; notice.textContent = message;
+                            document.getElementById('loyalty-rewards').prepend(notice);
+                            setStatus(document.getElementById('profile-status'), message, 'success');
+                        }
+                    }
                     catch (error) { setStatus(document.getElementById('profile-status'), error.message, 'error'); }
                 }); row.append(button); rewardRoot.append(row);
             }
             const history = document.getElementById('loyalty-history'); history.replaceChildren();
-            for (const item of transactions.data.transactions || []) { const row = document.createElement('p'); row.textContent = `${item.type}: ${item.pointsDelta} điểm${item.description ? ` · ${item.description}` : ''}`; history.append(row); }
+            const transactionLabels = { earn: 'Tích điểm đơn hàng', review_bonus: 'Thưởng đánh giá', redeem: 'Đổi thưởng', refund: 'Hoàn điểm', adjustment: 'Điều chỉnh điểm' };
+            for (const item of transactions.data.transactions || []) { const row = document.createElement('p'); row.textContent = `${transactionLabels[item.type] || item.type}: ${item.pointsDelta} điểm${item.description ? ` · ${item.description}` : ''}`; history.append(row); }
             if (!(transactions.data.transactions || []).length) history.textContent = 'Chưa có giao dịch điểm.';
-            for (const item of redemptions.data.redemptions || []) { const row = document.createElement('p'); row.textContent = `Đổi ${item.rewardName}: ${item.pointsSpent} điểm · ${item.status}`; history.append(row); }
+            for (const item of redemptions.data.redemptions || []) {
+                const row = document.createElement('p');
+                row.textContent = `Đổi ${item.rewardName}: ${item.pointsSpent} điểm · ${item.status}${item.voucherCode ? ` · Mã voucher: ${item.voucherCode}` : ''}`;
+                history.append(row);
+            }
         } catch (error) { document.getElementById('loyalty-balance').textContent = 'Chưa tải được'; document.getElementById('loyalty-tier').textContent = error.message; }
     }
 
-    if (window.location.hash === '#admin') showAuthPanel('admin');
+    async function loadSavedSetups() {
+        const panel = document.querySelector('[data-account-panel="setups"]');
+        if (!panel) return;
+        try {
+            const response = await window.GocDeskApi.request(getApiEndpoint('studio/setups'), { cache: 'no-store' });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể tải bộ setup đã lưu.');
+            const setups = payload.data?.setups || [];
+            const root = panel.querySelector('.account-empty-state, .saved-setup-list') || document.createElement('div');
+            root.replaceChildren();
+            if (!setups.length) {
+                root.className = 'account-empty-state';
+                const title = document.createElement('h4'); title.textContent = 'Chưa có bộ setup';
+                const text = document.createElement('p'); text.textContent = 'Lưu bố cục từ Studio để mở lại trên tài khoản của bạn.';
+                const link = document.createElement('a'); link.href = 'setup-3d.html'; link.className = 'account-inline-link'; link.textContent = 'Bắt đầu thiết kế 3D ↗';
+                root.append(title, text, link);
+            } else {
+                root.className = 'saved-setup-list';
+                for (const setup of setups) {
+                    const card = document.createElement('article'); card.className = 'account-order-card';
+                    const title = document.createElement('h4'); title.textContent = setup.name;
+                    const description = document.createElement('p'); description.textContent = setup.roomName + ' · ' + setup.itemCount + ' sản phẩm';
+                    const link = document.createElement('a'); link.href = 'setup-3d.html?loadSetupId=' + encodeURIComponent(setup.id); link.className = 'account-inline-link'; link.textContent = 'Mở trong Studio ↗';
+                    card.append(title, description, link); root.append(card);
+                }
+            }
+            if (!root.isConnected) panel.append(root);
+        } catch (error) {
+            const status = panel.querySelector('.view-heading');
+            if (status) { const note = document.createElement('p'); note.className = 'form-status is-error'; note.textContent = error.message || 'Không thể tải bộ setup.'; status.after(note); }
+        }
+    }
+
+    function renderAccountProducts(root, products, { favorites = false } = {}) {
+        root.replaceChildren();
+        if (!products.length) {
+            const empty = document.createElement('p');
+            empty.className = 'account-product-empty';
+            empty.textContent = favorites ? 'Bạn chưa lưu sản phẩm yêu thích.' : 'Chưa có sản phẩm đã xem trong tài khoản.';
+            root.append(empty);
+            return;
+        }
+        for (const product of products) {
+            const card = document.createElement('article'); card.className = 'account-product-card';
+            const link = document.createElement('a'); link.href = 'product-detail.html#' + encodeURIComponent(product.slug);
+            const image = document.createElement('img'); image.src = product.imageUrl || 'images/setup-3d-fallback.svg'; image.alt = ''; image.loading = 'lazy';
+            const copy = document.createElement('span'); copy.className = 'account-product-copy';
+            const title = document.createElement('strong'); title.textContent = product.name;
+            const description = document.createElement('small'); description.textContent = product.shortDescription || 'Xem thông tin sản phẩm';
+            const price = document.createElement('span'); price.textContent = product.effectivePrice == null ? 'Giá chưa có' : new Intl.NumberFormat('vi-VN').format(Number(product.effectivePrice)) + ' ₫';
+            copy.append(title, description, price); link.append(image, copy); card.append(link);
+            if (favorites) {
+                const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'account-text-button';
+                remove.dataset.favoriteRemove = product.slug; remove.textContent = 'Bỏ yêu thích'; card.append(remove);
+            }
+            root.append(card);
+        }
+    }
+
+    async function loadFavorites() {
+        const root = document.getElementById('favorite-products');
+        const status = document.getElementById('favorites-status');
+        if (!root || !status) return;
+        setStatus(status, 'Đang tải danh sách yêu thích…');
+        try {
+            const response = await window.GocDeskApi.request(getApiEndpoint('users/me/favorites'), { cache: 'no-store' });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể tải danh sách yêu thích.');
+            const products = payload.data?.favorites || [];
+            renderAccountProducts(root, products, { favorites: true });
+            setStatus(status, products.length ? `Đã tải ${products.length} sản phẩm yêu thích.` : '');
+        } catch (error) { root.replaceChildren(); setStatus(status, error.message || 'Không thể tải danh sách yêu thích.', 'error'); }
+    }
+
+    async function loadViewedProducts() {
+        const root = document.getElementById('viewed-products');
+        const status = document.getElementById('viewed-products-status');
+        if (!root || !status) return;
+        setStatus(status, 'Đang tải sản phẩm đã xem…');
+        try {
+            const response = await window.GocDeskApi.request(getApiEndpoint('users/me/viewed-products'), { cache: 'no-store' });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể tải lịch sử xem.');
+            const products = payload.data?.products || [];
+            renderAccountProducts(root, products);
+            setStatus(status, products.length ? `Đã tải ${products.length} sản phẩm đã xem.` : '');
+        } catch (error) { root.replaceChildren(); setStatus(status, error.message || 'Không thể tải lịch sử xem.', 'error'); }
+    }
+
+    document.getElementById('favorite-products')?.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-favorite-remove]');
+        if (!button) return;
+        button.disabled = true;
+        try {
+            const response = await window.GocDeskApi.request(getApiEndpoint('users/me/favorites/' + encodeURIComponent(button.dataset.favoriteRemove)), { method: 'DELETE' });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể bỏ sản phẩm khỏi yêu thích.');
+            await loadFavorites();
+        } catch (error) { button.disabled = false; setStatus(document.getElementById('favorites-status'), error.message, 'error'); }
+    });
+
+    document.getElementById('viewed-products-clear')?.addEventListener('click', async (event) => {
+        const button = event.currentTarget; button.disabled = true;
+        try {
+            const response = await window.GocDeskApi.request(getApiEndpoint('users/me/viewed-products'), { method: 'DELETE' });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể xóa lịch sử xem.');
+            await loadViewedProducts();
+        } catch (error) { setStatus(document.getElementById('viewed-products-status'), error.message, 'error'); }
+        finally { button.disabled = false; }
+    });
+
+    let activeSupportConversationId = null;
+    let pendingSupportCreate = { body: '', key: '' };
+    let pendingSupportReply = { body: '', key: '' };
+    let supportConversations = [];
+    let supportThreadBeforeId = null;
+    let supportThreadHasOlder = false;
+    let supportListHasMore = false;
+
+    function supportIdBefore(left, right) {
+        try { return BigInt(left) < BigInt(right); } catch { return String(left) < String(right); }
+    }
+
+    function createRequestKey() {
+        return window.crypto?.randomUUID ? window.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+    }
+
+    async function loadSupportThread(conversationId, { older = false, polling = false } = {}) {
+        const thread = document.getElementById('support-thread');
+        const heading = document.getElementById('support-thread-title');
+        const replyForm = document.getElementById('support-reply-form');
+        if (!thread || !heading || !replyForm) return;
+        try {
+            const nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 48;
+            const oldHeight = thread.scrollHeight;
+            const oldTop = thread.scrollTop;
+            const query = new URLSearchParams({ limit: '50' });
+            if (older && supportThreadBeforeId) query.set('beforeId', supportThreadBeforeId);
+            const response = await window.GocDeskApi.request(getApiEndpoint('support/conversations/' + encodeURIComponent(conversationId) + '/messages?' + query), { cache: 'no-store' });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể tải tin nhắn.');
+            const data = payload.data;
+            activeSupportConversationId = data.conversation.id;
+            heading.textContent = data.conversation.subject + (data.conversation.status === 'closed' ? ' · Đã đóng' : '');
+            const fragment = document.createDocumentFragment();
+            for (const message of data.messages || []) {
+                const article = document.createElement('article'); article.className = 'support-message' + (message.senderRole === 'member' ? ' is-member' : ' is-staff');
+                const meta = document.createElement('strong'); meta.textContent = (message.senderRole === 'member' ? 'Bạn' : message.senderName || 'Nhân viên') + ' · ' + new Date(message.createdAt).toLocaleString('vi-VN');
+                const body = document.createElement('p'); body.textContent = message.body;
+                article.dataset.messageId = message.id;
+                article.append(meta, body); fragment.append(article);
+            }
+            if (older) thread.prepend(fragment);
+            else thread.replaceChildren(fragment);
+            supportThreadBeforeId = data.beforeId;
+            supportThreadHasOlder = Boolean(data.hasOlder);
+            const olderButton = document.getElementById('support-thread-older');
+            if (olderButton) olderButton.hidden = !supportThreadHasOlder;
+            if (older) thread.scrollTop = oldTop + thread.scrollHeight - oldHeight;
+            else if (!polling || nearBottom) thread.scrollTop = thread.scrollHeight;
+            replyForm.hidden = data.conversation.status !== 'open';
+        } catch (error) {
+            setStatus(document.getElementById('support-status'), error.message || 'Không thể tải tin nhắn.', 'error');
+        }
+    }
+
+    async function loadSupportConversations({ append = false, polling = false } = {}) {
+        const list = document.getElementById('support-conversations');
+        if (!list) return;
+        try {
+            const query = new URLSearchParams({ limit: '50' });
+            if (append && supportConversations.length) query.set('beforeId', supportConversations[supportConversations.length - 1].id);
+            const response = await window.GocDeskApi.request(getApiEndpoint('support/conversations?' + query), { cache: 'no-store' });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể tải yêu cầu hỗ trợ.');
+            const batch = payload.data?.conversations || [];
+            if (append) {
+                const seen = new Set(supportConversations.map((item) => item.id));
+                supportConversations.push(...batch.filter((item) => !seen.has(item.id)));
+            } else {
+                const previous = supportConversations;
+                const oldestNew = batch.at(-1)?.id;
+                const older = oldestNew ? previous.filter((item) => supportIdBefore(item.id, oldestNew)) : previous;
+                const seen = new Set(batch.map((item) => item.id));
+                supportConversations = batch.concat(older.filter((item) => !seen.has(item.id)));
+            }
+            supportListHasMore = batch.length === 50;
+            const moreButton = document.getElementById('support-conversations-more');
+            if (moreButton) moreButton.hidden = !supportListHasMore;
+            list.replaceChildren();
+            if (!supportConversations.length) { const empty = document.createElement('p'); empty.textContent = 'Chưa có cuộc hội thoại.'; list.append(empty); return; }
+            for (const item of supportConversations) {
+                const button = document.createElement('button'); button.type = 'button'; button.dataset.conversationId = item.id;
+                button.className = 'support-conversation-choice' + (item.id === activeSupportConversationId ? ' is-active' : '');
+                const subject = document.createElement('strong'); subject.textContent = item.subject;
+                const message = document.createElement('span'); message.textContent = item.lastMessage || '';
+                const state = document.createElement('small'); state.textContent = (item.status === 'open' ? 'Đang mở' : 'Đã đóng') + (item.unreadCount ? ` · ${item.unreadCount} tin mới` : '') + (item.assignedToUserId ? ' · Đã giao nhân viên' : '');
+                button.append(subject, message, state); list.append(button);
+            }
+            if (activeSupportConversationId) await loadSupportThread(activeSupportConversationId, { polling });
+        } catch (error) { list.replaceChildren(); const note = document.createElement('p'); note.textContent = error.message || 'Không thể tải yêu cầu hỗ trợ.'; list.append(note); }
+    }
+
+    document.getElementById('support-conversations')?.addEventListener('click', (event) => {
+        const choice = event.target.closest('[data-conversation-id]');
+        if (choice) { supportThreadBeforeId = null; loadSupportThread(choice.dataset.conversationId); }
+    });
+
+    document.getElementById('support-conversations-more')?.addEventListener('click', () => {
+        if (supportListHasMore) loadSupportConversations({ append: true });
+    });
+
+    document.getElementById('support-thread-older')?.addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        if (!activeSupportConversationId || !supportThreadHasOlder) return;
+        button.disabled = true;
+        await loadSupportThread(activeSupportConversationId, { older: true });
+        button.disabled = false;
+    });
+
+    document.getElementById('support-new-form')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const submit = form.querySelector('[type="submit"]'); submit.disabled = true;
+        const subject = form.elements.subject.value;
+        const body = form.elements.body.value;
+        const signature = JSON.stringify({ subject, body });
+        if (pendingSupportCreate.body !== signature) pendingSupportCreate = { body: signature, key: createRequestKey() };
+        try {
+            const response = await window.GocDeskApi.request(getApiEndpoint('support/conversations'), {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ subject, body, idempotencyKey: pendingSupportCreate.key }),
+            });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể gửi yêu cầu.');
+            activeSupportConversationId = payload.data.conversation.id;
+            form.reset(); pendingSupportCreate = { body: '', key: '' }; setStatus(document.getElementById('support-status'), 'Đã gửi yêu cầu cho nhân viên hỗ trợ.', 'success');
+            await loadSupportConversations(); await loadSupportThread(activeSupportConversationId);
+        } catch (error) { setStatus(document.getElementById('support-status'), error.message || 'Không thể gửi yêu cầu.', 'error'); }
+        finally { submit.disabled = false; }
+    });
+
+    document.getElementById('support-reply-form')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!activeSupportConversationId || !form.reportValidity()) return;
+        const submit = form.querySelector('[type="submit"]'); submit.disabled = true;
+        const body = form.elements.body.value;
+        if (pendingSupportReply.body !== body) pendingSupportReply = { body, key: createRequestKey() };
+        try {
+            const response = await window.GocDeskApi.request(getApiEndpoint('support/conversations/' + encodeURIComponent(activeSupportConversationId) + '/messages'), {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body, idempotencyKey: pendingSupportReply.key }),
+            });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể gửi tin nhắn.');
+            form.reset(); pendingSupportReply = { body: '', key: '' }; setStatus(document.getElementById('support-reply-status'), 'Đã gửi tin nhắn.', 'success');
+            await loadSupportConversations(); await loadSupportThread(activeSupportConversationId);
+        } catch (error) { setStatus(document.getElementById('support-reply-status'), error.message || 'Không thể gửi tin nhắn.', 'error'); }
+        finally { submit.disabled = false; }
+    });
+
+    window.setInterval(() => {
+        const panel = document.querySelector('[data-account-panel="support"]');
+        if (!document.hidden && memberAuthenticated && panel && !panel.hidden) loadSupportConversations({ polling: true });
+    }, 5000);
+
+    async function loadOrders() {
+        const panel = document.querySelector('[data-account-panel="orders"]');
+        const root = panel?.querySelector('.account-empty-state, .account-order-list');
+        if (!root) return;
+        try {
+            const response = await window.GocDeskApi.request(getApiEndpoint('orders'), { cache: 'no-store' });
+            const payload = await readApiPayload(response);
+            if (!response.ok) throw new Error(payload.message || 'Không thể tải đơn hàng.');
+            const orders = payload.data?.orders || [];
+            root.replaceChildren();
+            if (!orders.length) {
+                root.className = 'account-empty-state';
+                const title = document.createElement('h4'); title.textContent = 'Chưa có đơn hàng';
+                const text = document.createElement('p'); text.textContent = 'Đơn đặt hàng COD của bạn sẽ xuất hiện tại đây.';
+                const link = document.createElement('a'); link.href = 'products.html'; link.className = 'account-inline-link'; link.textContent = 'Khám phá sản phẩm ↗';
+                root.append(title, text, link);
+                return;
+            }
+            root.className = 'account-order-list';
+            const cancellable = new Set(['pending_confirmation']);
+            const statusLabels = {
+                pending_confirmation: 'Chờ xác nhận',
+                confirmed: 'Đã xác nhận',
+                preparing: 'Đang chuẩn bị',
+                shipped: 'Đang giao',
+                delivered: 'Đã giao',
+                cancelled: 'Đã hủy',
+            };
+            for (const order of orders) {
+                const card = document.createElement('article'); card.className = 'account-order-card';
+                const title = document.createElement('h4'); title.textContent = 'Đơn ' + order.orderNumber;
+                const status = document.createElement('p'); status.textContent = 'Trạng thái: ' + (statusLabels[order.status] || 'Đang cập nhật');
+                const total = document.createElement('p'); total.textContent = 'Tổng tiền: ' + formatVnd(order.totalAmount);
+                const summary = document.createElement('p');
+                summary.textContent = (order.items || []).map((item) => item.productName + ' × ' + item.quantity).join(', ');
+                card.append(title, status, total, summary);
+                if (order.status === 'delivered') {
+                    const reviewItems = (order.items || []).filter((item) => item.productSlug);
+                    for (const item of reviewItems) {
+                        const reviewLine = document.createElement('p');
+                        if (item.reviewStatus === 'approved') {
+                            reviewLine.textContent = `✓ Bạn đã đánh giá ${item.productName}.`;
+                        } else if (item.reviewStatus === 'pending') {
+                            reviewLine.textContent = `Đánh giá ${item.productName} đang chờ duyệt.`;
+                        } else {
+                            const link = document.createElement('a');
+                            link.className = 'account-inline-link';
+                            const params = new URLSearchParams({ orderItemId: item.id });
+                            link.href = `product-detail.html?${params.toString()}#${encodeURIComponent(item.productSlug)}`;
+                            link.textContent = item.reviewStatus === 'rejected'
+                                ? `Gửi lại đánh giá ${item.productName}`
+                                : `Đánh giá ${item.productName}${item.reviewBonusPoints > 0 ? ` · nhận ${item.reviewBonusPoints} điểm khi được duyệt` : ''}`;
+                            reviewLine.append(link);
+                            if (item.reviewStatus === 'rejected' && item.reviewRejectionReason) {
+                                const reason = document.createElement('small');
+                                reason.textContent = ` Lý do: ${item.reviewRejectionReason}`;
+                                reviewLine.append(reason);
+                            }
+                        }
+                        card.append(reviewLine);
+                    }
+                }
+                if (cancellable.has(order.status)) {
+                    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Hủy đơn';
+                    const cancelStatus = document.createElement('p'); cancelStatus.className = 'form-status'; cancelStatus.setAttribute('role', 'status'); cancelStatus.setAttribute('aria-live', 'polite');
+                    cancel.addEventListener('click', async () => {
+                        cancel.disabled = true;
+                        setStatus(cancelStatus, '');
+                        try {
+                            const result = await window.GocDeskApi.request(getApiEndpoint('orders/' + encodeURIComponent(order.id) + '/cancel'), { method: 'POST' });
+                            const body = await readApiPayload(result);
+                            if (!result.ok) throw new Error(body.message || 'Không thể hủy đơn.');
+                            await loadOrders();
+                        } catch (error) {
+                            cancel.disabled = false;
+                            setStatus(cancelStatus, error.message || 'Không thể hủy đơn.', 'error');
+                        }
+                    });
+                    card.append(cancel, cancelStatus);
+                }
+                root.append(card);
+            }
+        } catch (error) {
+            root.replaceChildren();
+            const note = document.createElement('p'); note.className = 'form-status is-error'; note.textContent = error.message || 'Không thể tải đơn hàng.';
+            root.append(note);
+        }
+    }
+
+    function formatVnd(value) {
+        const amount = String(value ?? '').replace(/\.0+$/, '').replace(/\.\d+$/, '');
+        if (!/^\d+$/.test(amount)) return String(value ?? '') + ' ₫';
+        return BigInt(amount).toLocaleString('vi-VN') + ' ₫';
+    }
+
+    const authRoute = window.location.hash.slice(1);
+    if (['admin', 'login', 'register'].includes(authRoute)) showAuthPanel(authRoute);
     initializeMemberSession();
 })();

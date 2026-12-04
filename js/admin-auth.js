@@ -1,14 +1,21 @@
 (() => {
     const sections = new Map([
         ['dashboard', { url: 'admin-dashboard.html', label: 'Dashboard' }],
+        ['orders', { url: 'admin-orders.html', label: 'Đơn hàng' }],
+        ['commerce', { url: 'admin-commerce.html', label: 'Giao hàng & ưu đãi' }],
+        ['support', { url: 'admin-support.html', label: 'Hỗ trợ khách hàng' }],
+        ['support-requests', { url: 'admin-support-requests.html', label: 'Yêu cầu hỗ trợ' }],
+        ['loyalty', { url: 'admin-loyalty.html', label: 'Điểm thưởng' }],
         ['products', { url: 'admin-products.html', label: 'Sản phẩm' }],
+        ['reviews', { url: 'admin-reviews.html', label: 'Đánh giá' }],
         ['customers', { url: 'admin-customers.html', label: 'Khách hàng' }],
         ['staff', { url: 'admin-staff.html', label: 'Nhân viên' }],
+        ['content', { url: 'admin-content.html', label: 'Nội dung' }],
     ]);
     const roles = new Map([
         ['admin', { home: 'dashboard', label: 'Admin', sections: [...sections.keys()] }],
-        ['product_content_staff', { home: 'products', label: 'Nhân viên sản phẩm và nội dung', sections: ['products'] }],
-        ['order_support_staff', { home: 'customers', label: 'Nhân viên hỗ trợ đơn hàng', sections: ['customers'] }],
+        ['product_content_staff', { home: 'products', label: 'Nhân viên sản phẩm và nội dung', sections: ['products', 'reviews', 'content'] }],
+        ['order_support_staff', { home: 'orders', label: 'Nhân viên hỗ trợ đơn hàng', sections: ['orders', 'support', 'support-requests', 'customers', 'loyalty'] }],
     ]);
     const loginUrl = 'account.html#admin';
     const area = document.querySelector('[data-admin-role]');
@@ -24,11 +31,7 @@
     }
 
     function getApiEndpoint(path) {
-        const defaultBase = location.protocol === 'https:'
-            ? location.origin
-            : `http://${location.hostname}:3000`;
-        const apiBase = window.GOCDESK_API_BASE_URL || defaultBase;
-        return new URL(`/api/${path}`, apiBase);
+        return window.GocDeskApi.url(path);
     }
 
     function renderNavigation(role) {
@@ -60,13 +63,13 @@
 
         let user;
         try {
-            const response = await fetch(getApiEndpoint('auth/me'), { credentials: 'include', cache: 'no-store' });
+            const response = await window.GocDeskApi.request(getApiEndpoint('auth/me'), { cache: 'no-store' });
             if (response.status === 401) {
                 location.replace(loginUrl);
                 return null;
             }
             if (!response.ok) throw new Error('Không thể kiểm tra phiên.');
-            user = (await response.json()).data?.user;
+            user = (await window.GocDeskApi.json(response)).data?.user;
         } catch {
             message.textContent = 'Không thể kiểm tra phiên quản trị. Hãy kiểm tra backend rồi thử lại.';
             retry.hidden = false;
@@ -86,7 +89,7 @@
             const previousRole = currentRole;
             currentRole = undefined;
             try {
-                const response = await fetch(getApiEndpoint('auth/logout'), { method: 'POST', credentials: 'include' });
+                const response = await window.GocDeskApi.request(getApiEndpoint('auth/logout'), { method: 'POST' });
                 if (!response.ok) throw new Error('Không thể đăng xuất.');
                 area.hidden = true;
                 location.replace(loginUrl);

@@ -17,6 +17,21 @@
 
   const productFor = (id) => catalog.products.find((product) => product.id === id);
   const accessibleLabel = (product) => product ? `Thêm ${product.name} vào giỏ hàng` : label;
+  const hasStockData = (variant) => variant && Object.prototype.hasOwnProperty.call(variant, 'stockQuantity');
+  const quickAddColor = (product) => product?.colors.find((color) => (
+    !hasStockData(color) || Number(color.stockQuantity) > 0
+  ));
+
+  function updateAvailability(button) {
+    const product = productFor(button.dataset.productId);
+    const hasVariants = Array.isArray(product?.colors) && product.colors.length > 0;
+    const soldOut = hasVariants && !quickAddColor(product);
+    button.disabled = soldOut;
+    button.setAttribute('aria-label', soldOut
+      ? `${product.name} hiện tạm hết hàng`
+      : accessibleLabel(product));
+    button.querySelector('span').textContent = soldOut ? 'Tạm hết hàng' : label;
+  }
 
   function feedback(button, message, success) {
     root.clearTimeout(feedbackTimers.get(button));
@@ -33,22 +48,25 @@
       // Reset detached cards too: filtering can put the same node back later.
       button.classList.remove('is-added');
       delete button.dataset.state;
-      text.textContent = label;
-      button.setAttribute('aria-label', accessibleLabel(productFor(button.dataset.productId)));
+      updateAvailability(button);
       feedbackTimers.delete(button);
     }, feedbackDuration));
   }
 
-  function addToCart(button) {
+  async function addToCart(button) {
     if (button.disabled) return;
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     try {
       const product = productFor(button.dataset.productId);
-      // Quick add uses the catalog's first color, as on the existing home page.
-      const color = product?.colors[0];
+      // Prefer an in-stock color; legacy local-only catalog entries have no stock field.
+      const color = quickAddColor(product);
       if (!product || !color) throw new Error('Sản phẩm hoặc màu đã chọn không hợp lệ.');
-      cart.add(product.id, color.id, 1);
+      if (globalThis.GocDeskMemberCart) {
+        await globalThis.GocDeskMemberCart.add(product.id, color.id, 1);
+      } else {
+        cart.add(product.id, color.id, 1);
+      }
       feedback(button, `Đã thêm ${product.name} vào giỏ hàng`, true);
     } catch (error) {
       const message = error.name === 'QuotaExceededError' || error.name === 'SecurityError'
@@ -56,7 +74,7 @@
         : error.message || 'Không thể thêm vào giỏ hàng. Vui lòng thử lại.';
       feedback(button, message, false);
     } finally {
-      button.disabled = false;
+      updateAvailability(button);
       button.removeAttribute('aria-busy');
     }
   }
@@ -69,8 +87,8 @@
       button.type = 'button';
       button.className = 'card-add-to-cart';
       button.dataset.productId = placeholder.dataset.cartProduct;
-      button.setAttribute('aria-label', accessibleLabel(product));
       button.innerHTML = icon + `<span>${label}</span>`;
+      updateAvailability(button);
       const note = document.createElement('p');
       note.className = 'card-cart-feedback';
       note.setAttribute('role', 'status');

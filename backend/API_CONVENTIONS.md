@@ -238,3 +238,91 @@ Schema hiện không có fixture xác minh số phòng mẫu hoặc 8–10 sản
 `GET /api/products` dùng giá hiệu lực của biến thể active để tạo `priceFrom`, lọc `minPrice`/`maxPrice` và sắp xếp giá. Giá sale có hiệu lực khi `sale_price` tồn tại, `sale_starts_at` đã đến hoặc để trống, và `sale_ends_at` chưa qua hoặc để trống; thời điểm đầu/cuối được tính bao gồm theo đồng hồ MySQL. Chi tiết công khai giữ `price` là giá gốc và trả thêm `salePrice`, `saleStartsAt`, `saleEndsAt`, `effectivePrice`. Màu và các ngưỡng giá phải cùng khớp trên một biến thể active.
 
 `GET /api/admin/products/:productId` yêu cầu session role `admin` hoặc `product_content_staff`; trả chi tiết sản phẩm cùng tất cả biến thể, kể cả sản phẩm hidden và biến thể inactive, để quản trị viên có thể sửa giá/tồn kho bằng API biến thể hiện có. ID được serialize thành chuỗi; sản phẩm không tồn tại trả `404 PRODUCT_NOT_FOUND`. Endpoint công khai vẫn loại sản phẩm hidden.
+
+## 14. Giỏ hàng, đơn COD, Studio và chat CSKH
+
+### Giỏ hàng Member
+
+| Method | Endpoint | Quyền | Ghi chú |
+| --- | --- | --- | --- |
+| GET | `/api/cart` | Member | Đọc giỏ hiện tại và giá/tồn kho server |
+| POST | `/api/cart/items` | Member | Thêm số lượng theo `variantId` |
+| POST | `/api/cart/merge` | Member | Gộp giỏ Guest, mỗi biến thể tối đa 99 |
+| PUT | `/api/cart/items/:variantId` | Member | Đặt lại số lượng |
+| DELETE | `/api/cart/items/:variantId` | Member | Xóa biến thể khỏi giỏ |
+
+Giá do database cung cấp; API từ chối sản phẩm/biến thể ẩn hoặc số lượng vượt kho. Frontend chỉ xóa giỏ local sau khi API gộp thành công. Mọi thao tác ghi yêu cầu Origin/Referer tin cậy.
+
+### Checkout và đơn COD
+
+| Method | Endpoint | Quyền | Ghi chú |
+| --- | --- | --- | --- |
+| GET | `/api/shipping-rates` | Public | Chỉ khu vực đang áp dụng |
+| POST | `/api/orders/quote` | Member | Kiểm tra giá, voucher, điểm và phí giao hàng hiện tại |
+| POST | `/api/orders` | Member | Tạo đơn COD trong transaction, tính lại mọi giá trị |
+| GET | `/api/orders` | Member | Đơn của phiên hiện tại |
+| GET | `/api/orders/:orderId` | Member | Chỉ chủ đơn đọc được |
+| POST | `/api/orders/:orderId/cancel` | Member | Hủy đơn của mình trước khi giao |
+| GET | `/api/admin/orders` | Admin, `order_support_staff` | Đọc đơn phục vụ vận hành |
+| PATCH | `/api/admin/orders/:orderId/status` | Admin, `order_support_staff` | Cập nhật trạng thái và ghi chú lịch sử |
+
+Thứ tự trạng thái: `pending_confirmation → confirmed → preparing → shipped → delivered`; hủy được phép trước `delivered`. Đơn COD chưa có callback cổng thanh toán. Khi hủy, API hoàn kho, điểm đã dùng và lượt voucher trong cùng transaction; khi giao thành công, API cộng điểm một lần. Điểm tích lũy dùng tiền hàng sau voucher, làm tròn xuống theo `order_earn_rate`; điểm dùng bị giới hạn theo `redemption_cap` và `point_discount_value`.
+
+Admin cấu hình phí, voucher và phần thưởng tại `/api/admin/commerce/shipping-rates`, `/api/admin/commerce/vouchers`, `/api/admin/commerce/rewards`. Phần trăm voucher tối đa 100%; checkout bỏ qua voucher hết hạn, bị ẩn, không đủ điều kiện hoặc không thuộc tài khoản.
+
+### Bộ setup Studio của Member
+
+| Method | Endpoint | Quyền | Ghi chú |
+| --- | --- | --- | --- |
+| GET | `/api/studio/setups` | Member | Danh sách bộ setup thuộc tài khoản |
+| POST | `/api/studio/setups` | Member | Lưu tên và workspace ba phòng |
+| GET | `/api/studio/setups/:setupId` | Member | Chỉ chủ sở hữu đọc được |
+| PUT | `/api/studio/setups/:setupId` | Member | Thay tên và workspace trong transaction |
+| DELETE | `/api/studio/setups/:setupId` | Member | Xóa bộ setup của chính mình |
+
+Workspace phải theo schema phòng của Frontend; tọa độ giới hạn trong không gian hiện có và mọi biến thể đặt trong layout phải thuộc sản phẩm đang hoạt động. `setup_items` lưu vật thể thuộc phòng đang chọn; `workspace_state` giữ bố cục đầy đủ cả ba phòng. Guest tiếp tục dùng localStorage.
+
+### Chat văn bản với nhân viên
+
+| Method | Endpoint | Quyền | Ghi chú |
+| --- | --- | --- | --- |
+| GET | `/api/support/conversations` | Member | Danh sách của Member hiện tại |
+| POST | `/api/support/conversations` | Member | Mở hội thoại và gửi tin đầu tiên |
+| GET | `/api/support/conversations/:conversationId/messages` | Member | Chỉ chủ hội thoại đọc được |
+| POST | `/api/support/conversations/:conversationId/messages` | Member | Chỉ gửi khi hội thoại đang mở |
+| GET | `/api/admin/support/conversations` | Admin, `order_support_staff` | Lọc tùy chọn `status=open|closed` |
+| GET | `/api/admin/support/conversations/:conversationId/messages` | Admin, `order_support_staff` | Xem thread |
+| POST | `/api/admin/support/conversations/:conversationId/messages` | Admin, `order_support_staff` | Trả lời bằng văn bản |
+| PATCH | `/api/admin/support/conversations/:conversationId` | Admin, `order_support_staff` | Mở hoặc đóng hội thoại |
+
+Tin nhắn tối đa 3000 ký tự, được lưu văn bản thuần và hiển thị bằng `textContent`. Không có chatbot AI hay đính kèm tệp. Endpoint ghi yêu cầu Origin/Referer tin cậy.
+
+### Chat của khách vãng lai
+
+| Method | Endpoint | Quyền | Ghi chú |
+| --- | --- | --- | --- |
+| POST | `/api/support/live/sessions` | Public, Origin tin cậy | Tạo hội thoại RAM, trả token bí mật đúng một lần |
+| GET | `/api/support/live/sessions/:sessionId` | Token hội thoại | Chỉ đọc hội thoại tương ứng; gửi token qua `X-Chat-Token` |
+| POST | `/api/support/live/sessions/:sessionId/heartbeat` | Token hội thoại, Origin tin cậy | Gia hạn phiên khi tab khách còn hoạt động |
+| POST | `/api/support/live/sessions/:sessionId/messages` | Token hội thoại, Origin tin cậy | Gửi tin nhắn khi hội thoại đang mở |
+| GET | `/api/admin/support/live/sessions` | Admin, `order_support_staff` | Lọc `status=open|closed` |
+| GET | `/api/admin/support/live/sessions/:sessionId` | Admin, `order_support_staff` | Đọc thread và đánh dấu tin khách đã xem |
+| POST | `/api/admin/support/live/sessions/:sessionId/messages` | Admin, `order_support_staff` | Trả lời bằng văn bản |
+| PATCH | `/api/admin/support/live/sessions/:sessionId` | Admin, `order_support_staff` | Mở hoặc đóng hội thoại |
+
+Guest chỉ cần tên hiển thị, chủ đề và tin đầu tiên; không lưu email hoặc hồ sơ vào database. Token 256 bit được hash trong RAM và giữ ở `sessionStorage` để tiếp tục chat khi chuyển trang cùng tab. Phiên hết hạn sau 120 giây không heartbeat; Backend restart làm mất các phiên guest. Giới hạn gồm 10 phiên tạo mỗi IP mỗi giờ, 30 tin mỗi phiên/phút, 200 phiên hoạt động và 200 tin mỗi phiên. Không có chatbot AI, upload hoặc chuyển guest chat thành hội thoại Member.
+
+### Đánh giá đã xác minh
+
+| Method | Endpoint | Quyền | Ghi chú |
+| --- | --- | --- | --- |
+| GET | `/api/users/me/reviews/:productSlug` | Member | Trả đơn hàng đã giao thuộc sản phẩm và trạng thái review riêng của Member |
+| POST | `/api/products/:productSlug/reviews` | Member, Origin tin cậy | Bắt buộc `orderItemId` thuộc đơn của chính Member có trạng thái `delivered` |
+| GET | `/api/products/:productSlug/reviews` | Public | Chỉ trả review đã duyệt và `purchase_verified=true`, có cờ `verifiedPurchase` |
+| GET | `/api/admin/reviews` | Admin, `product_content_staff` | Bao gồm bằng chứng mua, snapshot thưởng và lý do từ chối |
+| PATCH | `/api/admin/reviews/:reviewId` | Admin, `product_content_staff`, Origin tin cậy | Duyệt hoặc từ chối; từ chối bắt buộc `rejectionReason` |
+
+Admin review lists accept `beforeId` and return `{ reviews, hasMore, beforeId }`. Only pending reviews can transition to approved or rejected; repeated requests with the current status are idempotent and a conflicting stale transition returns `REVIEW_STATUS_CONFLICT`.
+| GET/PUT | `/api/admin/loyalty/rules/review_bonus` | Admin | Đổi `parameters.points` (0–10000) và `isActive` |
+
+Mỗi Member được một review cho mỗi sản phẩm, bất kể số biến thể hoặc số lần mua. Review bị từ chối có thể gửi lại cùng hàng đã giao; review pending/approved không thể gửi lại. Mức thưởng được snapshot khi tạo review mới (mặc định 5 điểm); chỉ lần duyệt đầu mới thêm một `point_transactions` loại `review_bonus`. Thay rule chỉ ảnh hưởng review tạo sau thay đổi; không chuyển review thành điểm thưởng khi chỉ sửa câu chữ.

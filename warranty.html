@@ -7,12 +7,16 @@
     <title>Bảo hành sản phẩm | Góc Desk</title>
     <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/api-content.css">
     <link rel="stylesheet" href="css/site-shell.css">
     <link rel="stylesheet" href="css/page-hero.css">
     <link rel="stylesheet" href="css/warranty-lookup.css">
+    <script src="js/api-client.js" defer></script>
+    <script src="js/api-content.js" defer></script>
     <script src="js/warranty-lookup.js" defer></script>
     <script src="js/product-data.js" defer></script>
     <script src="js/cart-store.js" defer></script>
+    <script src="js/cart-api.js" defer></script>
     <script src="js/cart-badge.js" defer></script>
 </head>
 
@@ -32,6 +36,7 @@
             </div>
         </section>
         <div class="container warranty-content">
+            <div class="warranty-published-policies" data-published-policies hidden aria-live="polite"></div>
 <section class="warranty-lookup" aria-labelledby="warranty-lookup-title">
 <p class="warranty-kicker">BẢO HÀNH SẢN PHẨM</p>
 <h2 id="warranty-lookup-title">Tra cứu bảo hành</h2>
@@ -70,8 +75,22 @@
     </ol>
 </section>
             <section class="warranty-support" id="warranty-request" aria-labelledby="warranty-support-title">
-                <div class="warranty-support-copy"><img class="warranty-support-logo" src="images/logo1.png" alt="Góc Desk" width="220" height="132" loading="lazy"><h2 id="warranty-support-title">Bạn cần hỗ trợ thêm?</h2><p>Không tìm thấy mã hoặc cần hỗ trợ về sản phẩm? Chuẩn bị các thông tin dưới đây để việc kiểm tra và tư vấn thuận tiện hơn.</p><p class="warranty-support-note">Kênh gửi yêu cầu và kích hoạt trực tuyến chưa được mở. Trang này chưa tiếp nhận hoặc gửi thông tin của bạn đến cửa hàng.</p><a class="warranty-help-link" href="index.html#faq">Xem câu hỏi thường gặp <span aria-hidden="true">↗</span></a></div>
-                <ul class="warranty-support-checklist"><li><span aria-hidden="true">✓</span><div><strong>Thông tin mua hàng</strong><p>Mã đơn hàng hoặc hóa đơn, tên sản phẩm.</p></div></li><li><span aria-hidden="true">✓</span><div><strong>Mã sản phẩm</strong><p>Serial / IMEI hoặc ảnh tem sản phẩm, nếu có.</p></div></li><li><span aria-hidden="true">✓</span><div><strong>Tình trạng cần hỗ trợ</strong><p>Mô tả sự cố, kèm ảnh hoặc video liên quan.</p></div></li></ul>
+                <div class="warranty-support-copy"><img class="warranty-support-logo" src="images/logo1.png" alt="Góc Desk" width="220" height="132" loading="lazy"><h2 id="warranty-support-title">Bạn cần hỗ trợ thêm?</h2><p>Gửi thông tin liên hệ, mã sản phẩm hoặc đơn hàng và mô tả vấn đề. Nhân viên sẽ tiếp nhận yêu cầu để kiểm tra.</p><p class="warranty-support-note">Tra cứu Serial / IMEI trực tuyến chưa có dữ liệu bảo hành. Gửi yêu cầu không đồng nghĩa sản phẩm đã được xác nhận đủ điều kiện bảo hành.</p><a class="warranty-help-link" href="index.html#faq">Xem câu hỏi thường gặp <span aria-hidden="true">↗</span></a></div>
+                <div class="warranty-request-panel">
+                    <form id="warranty-request-form" class="warranty-request-form" novalidate>
+                        <div class="warranty-request-grid">
+                            <div><label for="warranty-contact-name">Họ và tên</label><input id="warranty-contact-name" name="contactName" autocomplete="name" maxlength="120" required></div>
+                            <div><label for="warranty-contact-email">Email nhận phản hồi</label><input id="warranty-contact-email" name="contactEmail" type="email" autocomplete="email" maxlength="254" required></div>
+                            <div><label for="warranty-contact-phone">Số điện thoại <span>(không bắt buộc)</span></label><input id="warranty-contact-phone" name="contactPhone" type="tel" autocomplete="tel" maxlength="30"></div>
+                            <div><label for="warranty-reference">Serial / IMEI hoặc mã đơn hàng <span>(không bắt buộc)</span></label><input id="warranty-reference" name="reference" maxlength="64" autocomplete="off"></div>
+                            <div class="warranty-request-full"><label for="warranty-message">Mô tả vấn đề</label><textarea id="warranty-message" name="message" rows="5" minlength="10" maxlength="3000" required></textarea></div>
+                        </div>
+                        <label class="warranty-consent"><input id="warranty-privacy-consent" name="privacyConsent" type="checkbox" required><span>Tôi đồng ý để Góc Desk lưu thông tin này nhằm tiếp nhận và phản hồi yêu cầu hỗ trợ.</span></label>
+                        <p id="warranty-request-status" class="warranty-request-status" role="status" aria-live="polite"></p>
+                        <div id="warranty-request-reference" class="warranty-request-reference" hidden></div>
+                        <button id="warranty-request-submit" class="warranty-check-button" type="submit">Gửi yêu cầu hỗ trợ <span aria-hidden="true">→</span></button>
+                    </form>
+                </div>
             </section>
             <aside class="warranty-discover" aria-labelledby="warranty-discover-title">
                 <div class="warranty-discover-copy">

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duyệt đánh giá | Góc Desk</title>
+  <link rel="icon" href="images/favicon.png"><link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-dashboard.css?v=brown-contrast-1"><link rel="stylesheet" href="css/admin-navigation.css?v=soft-1">
+  <link rel="stylesheet" href="css/admin-reviews.css">
+  <script src="js/api-client.js" defer></script><script src="js/admin-auth.js" defer></script><script src="js/admin-reviews.js" defer></script>
+</head>
+<body class="page-admin-reviews">
+  <a class="admin-skip" href="#reviews-main">Đến nội dung duyệt đánh giá</a>
+  <div class="admin-auth-status" id="admin-auth-status"><p role="status">Đang kiểm tra quyền truy cập…</p><button type="button" hidden>Thử lại</button></div>
+  <main id="admin-area" data-admin-role="reviews" hidden>
+    <aside class="admin-sidebar"><a class="admin-brand" href="index.html"><img src="images/logo1.png" width="156" alt="Góc Desk"><span class="admin-brand-caption">TRUNG TÂM QUẢN TRỊ</span></a><p class="admin-sidebar-label">NỘI DUNG CỬA HÀNG</p><div class="admin-sidebar-bottom"><span class="admin-role">Quản lý đánh giá</span><a href="index.html">Xem cửa hàng ↗</a><button id="admin-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button></div></aside>
+    <section class="admin-content" id="reviews-main" tabindex="-1">
+      <header><span>Không gian quản trị / <strong>Đánh giá khách hàng</strong></span><span class="review-live-badge">Dữ liệu từ MySQL</span></header>
+      <div class="review-heading"><div><p class="admin-eyebrow">PHẢN HỒI KHÁCH HÀNG</p><h1>Duyệt đánh giá</h1><p>Chỉ nội dung đã duyệt được hiển thị công khai trên trang sản phẩm.</p></div><button type="button" id="review-refresh">Tải lại</button></div>
+      <div class="review-toolbar"><label for="review-state">Trạng thái</label><select id="review-state"><option value="pending">Chờ duyệt</option><option value="approved">Đã duyệt</option><option value="rejected">Đã từ chối</option></select></div>
+      <p id="review-status" class="review-status" role="status" aria-live="polite"></p>
+      <div id="review-list" class="review-list"></div>
+      <button id="review-load-more" class="review-load-more" type="button" hidden>Tải thêm đánh giá</button>
+      <footer class="dashboard-footer">Góc Desk · Đánh giá</footer>
+    </section>
+  </main>
+</body>
+</html>

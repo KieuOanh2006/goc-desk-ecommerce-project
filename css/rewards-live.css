@@ -1,0 +1,10 @@
+.rewards-live-pending #member-tiers,
+.rewards-live-pending #redeem-rewards{visibility:hidden}
+.rewards-policy-note[data-state="error"],
+.reward-results-status[data-state="error"]{color:#a24731}
+.member-points-live{display:grid;gap:5px;margin-top:18px;padding:14px 16px;border:1px solid #e7ddd1;border-radius:10px;background:#fffaf4;color:#6e5947;font-size:13px;line-height:1.6}
+.member-points-live strong{color:#4e3b2e}
+.loyalty-rule-summary{margin:14px 0 0;padding:13px 15px;border-left:3px solid #ba9b7c;background:#faf6f0;color:#725c47;font-size:12px;line-height:1.7}
+.reward-empty{grid-column:1/-1;padding:22px;border:1px dashed #d9c9b4;border-radius:10px;color:#897764;font-size:13px;line-height:1.7}
+.reward-card small{margin:0 0 14px;color:#887765;font-size:11px;line-height:1.6}
+.rewards-live-login{display:inline-flex;align-items:center;min-height:38px;margin-top:12px;padding:8px 16px;border:1px solid #9d8268;border-radius:99px;color:#5c412e;background:#fff;text-decoration:none;font-size:12px}

@@ -9,6 +9,8 @@ const { createCatalogService } = require('../src/modules/catalog/catalog.service
 process.env.CLIENT_ORIGIN ||= 'http://127.0.0.1:5500';
 
 const { createCatalogRouter } = require('../src/modules/catalog/catalog.routes');
+const { createContentRouter } = require('../src/modules/content/content.routes');
+const { createSupportAdminRouter } = require('../src/modules/support-chat/support-chat.routes');
 
 function createTestAuthentication(req, res, next) {
   const role = req.get('x-test-role');
@@ -55,6 +57,32 @@ function createService(overrides = {}) {
     ...overrides,
   };
 }
+
+test('catalog and content Admin guards do not shadow order-support routes mounted later', async (t) => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createCatalogRouter({ service: createService(), authenticate: createTestAuthentication }));
+  app.use('/api', createContentRouter({ service: createService(), authenticate: createTestAuthentication }));
+  app.use('/api/admin/support', createSupportAdminRouter({
+    authenticate: createTestAuthentication,
+    model: { listAdmin: async () => [{ id: '5', subject: 'Order support' }] },
+  }));
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => new Promise((resolve, reject) => {
+    server.close((error) => error ? reject(error) : resolve());
+  }));
+
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const staffHeaders = { 'x-test-role': 'order_support_staff' };
+  const supportResponse = await fetch(`${baseUrl}/api/admin/support/conversations?status=open`, { headers: staffHeaders });
+  assert.equal(supportResponse.status, 200);
+  assert.equal((await supportResponse.json()).data.conversations[0].id, '5');
+  assert.equal((await fetch(`${baseUrl}/api/admin/categories`, { headers: staffHeaders })).status, 403);
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles`, { headers: staffHeaders })).status, 403);
+});
 
 test('public category list validates paging and returns the standard response envelope', async (t) => {
   let received;

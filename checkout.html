@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thanh toán | Góc Desk</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/site-shell.css">
+  <link rel="stylesheet" href="css/checkout.css">
+  <script src="js/product-data.js" defer></script>
+  <script src="js/cart-store.js" defer></script>
+  <script src="js/api-client.js" defer></script>
+  <script src="js/cart-api.js" defer></script>
+  <script src="js/checkout.js" defer></script>
+</head>
+<body class="page-checkout">
+  <a class="site-skip-link" href="#checkout-main">Đến nội dung thanh toán</a>
+  <div id="site-header-slot"></div>
+  <script src="js/layout.js?v=20261111-canonical3d"></script>
+  <main id="checkout-main" class="checkout-main">
+    <nav class="checkout-breadcrumb" aria-label="Đường dẫn"><a href="cart.html">Giỏ hàng</a><span aria-hidden="true">/</span><span aria-current="page">Thanh toán</span></nav>
+    <div class="checkout-heading"><div><p class="checkout-eyebrow">ĐƠN HÀNG CỦA BẠN</p><h1>Thông tin giao hàng</h1><p>Giá, tồn kho, mã ưu đãi và điểm sẽ được Backend kiểm tra lại khi đặt hàng.</p></div><a href="cart.html">← Quay lại giỏ</a></div>
+    <p id="checkout-status" class="checkout-status" role="status" aria-live="polite">Đang kiểm tra tài khoản và giỏ hàng…</p>
+    <div id="checkout-content" class="checkout-layout" hidden>
+      <form id="checkout-form" class="checkout-form">
+        <section class="checkout-card">
+          <div class="checkout-card-heading"><span>01</span><h2>Người nhận</h2></div>
+          <label>Chọn địa chỉ đã lưu <select id="saved-address"><option value="">Nhập địa chỉ mới</option></select></label>
+          <div class="checkout-fields">
+            <label>Họ tên người nhận<input name="recipientName" required maxlength="120" autocomplete="name"></label>
+            <label>Số điện thoại<input name="phone" required maxlength="30" autocomplete="tel"></label>
+            <label class="checkout-wide">Địa chỉ<input name="addressLine" required maxlength="300" autocomplete="street-address"></label>
+            <label>Phường / xã<input name="ward" maxlength="100"></label>
+            <label>Quận / huyện<input name="district" required maxlength="100"></label>
+            <label>Tỉnh / thành<input name="province" required maxlength="100"></label>
+          </div>
+        </section>
+        <section class="checkout-card">
+          <div class="checkout-card-heading"><span>02</span><h2>Giao hàng và ưu đãi</h2></div>
+          <label>Khu vực giao hàng<select name="shippingRateId" required><option value="">Chọn khu vực</option></select></label>
+          <div class="checkout-fields">
+            <label>Mã ưu đãi<input name="voucherCode" maxlength="60" autocomplete="off"></label>
+            <label>Dùng điểm<input name="pointsToRedeem" type="number" min="0" step="1" value="0"></label>
+          </div>
+          <p class="checkout-hint">Phí giao hàng và điều kiện voucher do cửa hàng cấu hình; điểm được giới hạn theo quy tắc Loyalty hiện hành.</p>
+          <label>Ghi chú cho cửa hàng<textarea name="customerNote" rows="3" maxlength="1000"></textarea></label>
+        </section>
+        <section class="checkout-card">
+          <div class="checkout-card-heading"><span>03</span><h2>Thanh toán</h2></div>
+          <fieldset class="checkout-payment-methods">
+            <legend>Chọn phương thức thanh toán</legend>
+            <label class="checkout-payment-choice"><input type="radio" name="paymentMethod" value="cash_on_delivery" checked><span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Trả tiền khi nhận sản phẩm.</small></span></label>
+            <label class="checkout-payment-choice is-unavailable" data-vnpay-choice><input type="radio" name="paymentMethod" value="vnpay" disabled><span><strong>VNPAY Sandbox</strong><small data-vnpay-status>Đang kiểm tra khả năng thanh toán.</small></span></label>
+          </fieldset>
+        </section>
+        <div class="checkout-actions"><button id="checkout-quote" type="button">Kiểm tra tổng tiền</button><button id="checkout-submit" type="submit" disabled>Đặt hàng COD</button></div>
+      </form>
+      <aside class="checkout-summary">
+        <h2>Tóm tắt đơn hàng</h2>
+        <div id="checkout-items" class="checkout-items"><p>Đang tải giỏ hàng…</p></div>
+        <dl class="checkout-totals">
+          <div><dt>Tiền hàng</dt><dd id="quote-subtotal">—</dd></div>
+          <div><dt>Voucher</dt><dd id="quote-voucher">—</dd></div>
+          <div><dt>Điểm</dt><dd id="quote-points">—</dd></div>
+          <div><dt>Phí giao hàng</dt><dd id="quote-shipping">—</dd></div>
+          <div class="checkout-total"><dt>Tổng thanh toán</dt><dd id="quote-total">Chọn “Kiểm tra tổng tiền”</dd></div>
+        </dl>
+        <p id="quote-status" class="checkout-quote-status" role="status" aria-live="polite"></p>
+      </aside>
+    </div>
+  </main>
+  <div id="site-footer-slot"></div>
+</body>
+</html>

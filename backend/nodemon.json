@@ -1,0 +1,18 @@
+{
+  "watch": [
+    "src",
+    "scripts/build-frontend.js",
+    "../*.html",
+    "../js",
+    "../css",
+    "../images",
+    "../fonts",
+    "../Videos"
+  ],
+  "ignore": [
+    "dist/**",
+    "node_modules/**"
+  ],
+  "ext": "js,cjs,mjs,json,html,css,jpg,jpeg,png,webp,svg,ico,mp4,webm,ttf,woff,woff2,otf",
+  "exec": "npm run build:frontend && node src/server.js"
+}

@@ -4,9 +4,9 @@
 
 | Công cụ | Mục đích |
 |---|---|
-| Node.js | Môi trường chạy Backend |
+| Node.js 26.13.1 | Môi trường chạy Backend |
 | Express.js | Xây dựng máy chủ và REST API |
-| MySQL 8 | Quản lý cơ sở dữ liệu |
+| MySQL Server 8.0.46 | Quản lý cơ sở dữ liệu |
 | mysql2 | Kết nối và truy vấn MySQL |
 | npm | Cài đặt và quản lý thư viện |
 | Visual Studio Code | Viết và chỉnh sửa mã nguồn |
@@ -24,14 +24,17 @@ xây dựng hoặc tích hợp endpoint mới.
 
 ### Chạy Backend trên máy cá nhân
 
-Tạo `backend/.env` từ mẫu bên dưới và điền cấu hình MySQL của máy bạn. Điền
-các biến SMTP khi cần gửi email xác minh. `CLIENT_ORIGIN` phải khớp địa chỉ
+Tạo `backend/.env` từ `backend/.env.example` và điền cấu hình MySQL của máy bạn.
+Điền biến email theo nhà cung cấp đang dùng. Mặc định local dùng SMTP; khi
+chọn Resend, đặt `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` và `MAIL_FROM` theo
+địa chỉ gửi thuộc domain đã xác minh. `CLIENT_ORIGIN` phải khớp địa chỉ
 Frontend đang chạy. Giữ thông tin đăng nhập trong `.env` trên máy cá nhân.
 
 ```dotenv
 NODE_ENV=development
 PORT=3000
 CLIENT_ORIGIN=http://127.0.0.1:5500
+UPLOAD_DIR=
 
 DB_HOST=127.0.0.1
 DB_PORT=3306
@@ -52,35 +55,139 @@ MAIL_FROM=
 địa chỉ Frontend truy cập từ thiết bị thử nghiệm. Sau khi cấu hình, chạy từ
 thư mục gốc của dự án.
 
-```bash
+```powershell
 cd backend
-npm ci
-npm run dev
+npm.cmd ci
+npm.cmd run dev
 ```
+
+Để khởi tạo schema trên một database mới, chạy migration baseline một lần sau
+khi đã xác nhận `DB_NAME` trỏ đúng database trống:
+
+```powershell
+npm.cmd run db:migrate
+```
+
+Migration có version, checksum và khóa MySQL để chặn hai tiến trình chạy cùng
+lúc. `001_initial_schema.sql` tạo baseline; `002_commerce_rules_and_ledgers.sql`
+thêm snapshot Loyalty/checkout; `003_saved_studio_and_support_chat.sql` thêm
+lưu workspace Studio và các bảng chat nhân viên; `004_checkout_quotes_and_idempotency.sql`
+thêm quote có hạn và khóa chống lặp checkout; `005_customer_activity_and_support_workflow.sql`
+thêm lịch sử tương tác khách và luồng CSKH; `006_support_request_consent_and_assignment.sql`
+lưu đồng ý bảo mật, mã yêu cầu và phân công bảo hành; `007_order_confirmation_email_outbox.sql`
+lưu hàng đợi email xác nhận đơn sau khi giao dịch tạo đơn đã commit; `008_product_stock_history.sql`
+lưu lịch sử điều chỉnh tồn kho; `009_verified_product_reviews.sql` xác minh đánh giá theo dòng hàng đã giao
+và thêm ledger thưởng điểm review. Lệnh từ chối database đã có bảng nhưng chưa có lịch sử migration. Không
+chạy lại `database/schema.sql` trên database đang có dữ liệu. Nếu migration
+baseline bị lỗi giữa chừng, dừng triển khai và kiểm tra trạng thái database;
+không xóa hoặc khởi tạo lại dữ liệu hiện có để thử lại.
+
+`010_support_message_cursor_index.sql` thêm index phân trang chat; `011_vnpay_sandbox_payments.sql` lưu trạng thái và mã đối soát VNPAY; `012_membership_tier_description.sql` bổ sung mô tả hạng hội viên. Các migration có thể chạy tiếp an toàn nếu DDL dừng giữa chừng.
+
+Ảnh admin tải lên được chuẩn hóa WebP; mặc định lưu trong `backend/data/uploads`.
+Khi chạy Railway, mount volume tại `/data` và đặt `UPLOAD_DIR=/data/uploads` để
+ảnh tồn tại qua lần deploy mới.
+
+### Dữ liệu demo QA tách biệt
+
+Sau khi cấu hình `.env` trỏ tới database local thông thường, có thể tạo database
+`<DB_NAME>_qa` và dữ liệu tổng hợp để demo bằng:
+
+```powershell
+cd backend
+npm.cmd run db:prepare-demo-qa
+```
+
+Script chỉ chạy trong `NODE_ENV=development`, không xóa database, không ghi vào
+database nguồn và từ chối khi cấu hình nguồn đã có hậu tố `_qa`. Tài khoản demo
+ba vai trò và mật khẩu ngẫu nhiên được lưu riêng trong
+`backend/.local-qa-credentials.json` (đã loại khỏi Git). Không dùng dữ liệu QA
+cho production.
+
+Để mở đúng bản QA sau khi tạo dữ liệu, chạy trong cùng terminal PowerShell tại
+`backend` (MySQL phải đang chạy). Các biến dưới đây chỉ áp dụng cho terminal
+hiện tại, không sửa `.env` của database nguồn:
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:DB_NAME = 'goc_desk_qa' # đổi theo <DB_NAME nguồn>_qa nếu dùng tên nguồn khác
+$env:PORT = '3001'
+$env:CLIENT_ORIGIN = 'http://127.0.0.1:3001'
+$env:EMAIL_PROVIDER = 'disabled'
+$env:VNPAY_TMN_CODE = ''
+$env:VNPAY_HASH_SECRET = ''
+npm.cmd run dev
+```
+
+Mở `http://127.0.0.1:3001`, dùng email/mật khẩu trong file tài khoản QA của
+máy bạn. Để terminal chạy trong lúc test; sau khi tắt máy cần chạy lại server.
+Không chạy lại script chuẩn bị QA trong terminal đã đổi `DB_NAME` sang hậu tố
+`_qa`. Mở terminal mới nếu cần chuẩn bị dữ liệu lần nữa.
+Chế độ QA này không gửi email (tài khoản demo đã được xác minh) và không bật
+VNPAY. Muốn thử đăng ký qua email hoặc gateway sandbox cần cấu hình riêng;
+không dùng thông tin thanh toán thật. Các đơn/chat/review cũ của máy khác không
+được chia sẻ qua Git; script chỉ tạo dữ liệu demo ban đầu.
+
+### Kiểm tra trước nghiệm thu và container cục bộ
+
+Chạy `node scripts/check-local-acceptance.js` từ thư mục `backend` sau khi
+build frontend để kiểm tra checksum migration, API public, quyền Guest,
+21 trang HTTP và ranh giới file private. Script còn tạo yêu cầu bảo hành
+QA trong transaction MySQL rồi rollback, kiểm tra consent và idempotency;
+không giữ dòng QA nhưng bộ đếm auto-increment có thể tăng. Không gửi email.
+Kiểm tra này chưa thay thế demo checkout, hủy đơn, Loyalty, Studio và chat.
+
+Workflow `.github/workflows/local-acceptance.yml` cài dependency bằng lockfile,
+áp dụng migration trên MySQL sạch, chạy test Backend/Frontend, kiểm tra cú pháp
+JavaScript, build allowlist và kiểm tra container sau build. Workflow dùng mật
+khẩu test tĩnh trong service MySQL cô lập; không dùng biến môi trường hoặc dữ
+liệu của máy cá nhân.
+
+Có thể build container kiểm tra từ thư mục gốc bằng
+`docker build -f Dockerfile.local -t gocdesk-local-check .`. Container cần các
+biến `DB_*` thật để chạy chức năng cần MySQL. `Dockerfile.local` chỉ phục vụ
+kiểm tra cục bộ/CI. Railway vẫn dùng Node buildpack với Root Directory
+`/backend`, Pre-deploy `npm run db:migrate` và Start `npm start` như luồng đã
+chốt.
+
+Lệnh `dev` tạo `backend/dist/public` từ danh sách trang và tài nguyên công
+khai trước khi chạy Express. Nodemon theo dõi các trang và thư mục FE được
+đóng gói rồi dựng lại artifact khi có thay đổi. Thư mục build này bị Git bỏ
+qua; nó có các JavaScript công khai mà trình duyệt cần, nhưng không chứa tài
+liệu, file cấu hình hoặc dữ liệu riêng.
 
 ### Hosting cho bản demo
 
 Demo trên máy cá nhân hoặc trong cùng mạng LAN có thể dùng Frontend, Backend
-và MySQL đang chạy trên máy nhóm. Nếu cần gửi link cho người ngoài mạng,
-triển khai website qua HTTPS. Trình duyệt tải Frontend và gọi `/api` để
-Backend đọc hoặc ghi dữ liệu vào MySQL.
+và MySQL đang chạy trên máy nhóm. Khi gửi link cho nhóm, triển khai website
+qua HTTPS. Trình duyệt tải Frontend và gọi `/api` để Backend đọc hoặc ghi dữ
+liệu vào MySQL.
 
-Phương án đề xuất cho Góc Desk là dùng một địa chỉ HTTPS cho Frontend và
-`/api` để phù hợp với cookie đăng nhập hiện tại. Có thể cấu hình Express phục
-vụ các file Frontend từ một thư mục công khai riêng. Nếu triển khai Frontend
-và Backend thành hai dịch vụ, có thể cấu hình proxy chuyển `/api` đến Backend.
-Khi triển khai, cấu hình Frontend gọi API qua địa chỉ công khai, đặt
-`CLIENT_ORIGIN` bằng địa chỉ website và khai báo các biến `DB_*` trong phần
-cấu hình môi trường của dịch vụ Backend.
+Phương án nhóm đã chọn cho Railway Hobby là một service Web phục vụ Frontend
+và `/api` cùng origin, cùng service MySQL riêng trên mạng private. Express
+phục vụ artifact tại `backend/dist/public`; artifact được tạo từ danh sách
+trang và tài nguyên công khai, không serve toàn bộ repository. Cấu hình
+`CLIENT_ORIGIN` theo domain HTTPS và khai báo các biến `DB_*` trong Railway.
+Không mở MySQL public nếu không cần thao tác quản trị có kiểm soát.
 
-Có thể thử chạy Express và MySQL trên Railway Free bằng tên miền do Railway
-cấp. Gói Free có hạn mức tài nguyên và dịch vụ có thể ngủ khi rảnh.
-[Railway Free Plan](https://docs.railway.com/pricing/free-plan)
+Khi nối repository trên Railway, đặt **Root Directory** của Web service là
+`/backend`; để lệnh cài mặc định chạy `npm ci`, đặt **Pre-deploy Command** là
+`npm run db:migrate` và **Start Command** là `npm start`. Tạo service MySQL
+riêng, giữ ở private network, rồi tham chiếu các biến Railway MySQL tương ứng
+vào `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` và `DB_PASSWORD` của Web service.
+Migration chỉ chạy ở pre-deploy; lệnh start chỉ dựng artifact Frontend rồi
+khởi động Express. Chưa cấu hình hoặc triển khai Railway trong bước local này.
 
-Luồng email xác minh hiện dùng Gmail SMTP. Railway chỉ cho phép gửi qua SMTP
-từ gói Pro. Nếu cần demo đăng ký và xác minh email trực tuyến trên gói thấp
-hơn, nhóm cần chuyển chức năng gửi mail sang dịch vụ hỗ trợ API HTTPS hoặc
-chọn nơi chạy Backend có hỗ trợ SMTP.
+Ứng dụng dùng Node.js 26.13.1 và MySQL Server 8.0.46 theo yêu cầu dự án.
+Railway cung cấp phiên bản runtime và image tương ứng cần được xác minh trước
+khi phát hành; không đổi pin phiên bản âm thầm.
+
+Email hiện vẫn dùng Gmail SMTP ở local. Railway Hobby chặn outbound SMTP;
+đặt Web service trên Railway dùng `EMAIL_PROVIDER=resend` cùng
+`RESEND_API_KEY`, `MAIL_FROM` và `CLIENT_ORIGIN` dạng HTTPS. Chỉ điền API key
+trong Railway Variables, không đưa vào Git. `MAIL_FROM` cần thuộc domain gửi
+đã xác minh trước khi kiểm thử email xác thực ngoài production. Resend nhận
+email qua HTTPS API; tham khảo [Resend Send Email](https://resend.com/docs/api-reference/emails/send-email).
 [Railway Outbound Networking](https://docs.railway.com/networking/outbound-networking)
 
 ## 2. Phân công nhiệm vụ
@@ -257,8 +364,11 @@ Cả 4 thành viên phối hợp:
 1. `users.role` trong schema hiện dùng `VARCHAR(30)` với các role `member`, `admin`, `product_content_staff` và `order_support_staff`; Backend phải kiểm tra quyền theo role ở máy chủ.
 2. `product_views` hiện chỉ lưu lịch sử xem của Member; chưa hỗ trợ lưu lịch sử xem Guest trong MySQL.
 3. `setup_furniture` hiện chưa hỗ trợ nhiều bản sao của cùng một món nội thất trong một thiết kế.
-4. Góc chat trực tiếp với nhân viên CSKH là yêu cầu bổ sung. Schema hiện tại chưa có bảng hội thoại và tin nhắn; cần thống nhất cách lưu trữ và triển khai trước khi làm chức năng này.
-5. Không tự ý tạo thêm bảng hoặc thay đổi nghiệp vụ khi chưa trao đổi với Backend Lead.
+4. Chat Member dùng `support_conversations` và `support_messages` (migration 003), giới hạn theo chủ tài khoản. Khách chưa đăng nhập dùng `/api/support/live` với token riêng; hội thoại khách chỉ ở RAM của tiến trình, hết hạn sau 120 giây không có heartbeat và mất khi Backend khởi động lại. Admin/`order_support_staff` trả lời cả hai loại chat. Nội dung là văn bản, không có chatbot hoặc gửi tệp.
+
+On Railway, `RAILWAY_ENVIRONMENT_NAME` defaults Express to one trusted edge proxy hop so IP-based rate limits see the visitor address. Local runs trust no proxy. `TRUST_PROXY_HOPS` can override the hop count after checking the actual deployment path. Guest chat body memory is capped at 8 MiB per backend process; session/message limits still apply.
+5. Review chỉ dành cho Member có dòng sản phẩm thuộc đơn đã giao (`delivered`); mỗi tài khoản chỉ có một review cho mỗi sản phẩm. Staff phải nhập lý do khi từ chối để khách có thể gửi lại. Rule `review_bonus` mặc định cộng 5 điểm khi review được duyệt lần đầu; Admin có thể đổi hoặc tắt rule, nhưng review đã tạo giữ nguyên mức điểm snapshot. Ledger dùng `point_transactions.review_id` để chống cộng trùng.
+6. Không tự ý tạo thêm bảng hoặc thay đổi nghiệp vụ khi chưa trao đổi với Backend Lead.
 
 ---
 
@@ -273,3 +383,16 @@ Nhân viên nội dung và Admin quản lý catalog qua `/api/admin/categories`,
 API nội dung gồm `/api/article-categories`, `/api/articles` và `/api/contents`; public chỉ đọc nội dung đã xuất bản. Nhân viên nội dung/Admin có thể tạo nháp, xuất bản hoặc ẩn qua các endpoint `/api/admin` tương ứng. Body được phục vụ dạng văn bản thuần; media dùng URL HTTPS hoặc asset đã có, không có upload API. Xem hợp đồng tại [API_CONVENTIONS.md](API_CONVENTIONS.md).
 
 API dữ liệu Studio 3D gồm `/api/studio/rooms`, `/api/studio/furniture-assets` và `/api/studio/product-models`; public chỉ đọc dữ liệu đang bật và product models đi kèm biến thể đang bán, giá cùng tồn kho từ database. Admin quản lý tại `/api/admin/studio`; ghi bố trí nội thất thay toàn bộ trong một transaction. Kích thước dùng mét, góc dùng radian, và checkout phải xác minh lại variant/giá/tồn kho. Frontend hiện chưa đọc các API này và chưa tải GLB; xem chi tiết contract, quyền và giới hạn trong [API_CONVENTIONS.md](API_CONVENTIONS.md).
+API dữ liệu Studio 3D gồm `/api/studio/rooms`, `/api/studio/furniture-assets` và `/api/studio/product-models`; public chỉ đọc dữ liệu đang bật và product models đi kèm biến thể đang bán, giá cùng tồn kho từ database. Admin quản lý tại `/api/admin/studio`; ghi bố trí nội thất thay toàn bộ trong một transaction. Kích thước dùng mét, góc dùng radian, và checkout phải xác minh lại variant/giá/tồn kho. Frontend giữ hình học phòng procedural hiện tại; Member lưu workspace qua `/api/studio/setups`, nhưng màn hình 3D chưa dùng metadata room/furniture/product-model và chưa tải GLB. Xem chi tiết contract, quyền và giới hạn trong [API_CONVENTIONS.md](API_CONVENTIONS.md).
+
+## 9. Luồng giỏ hàng, đơn COD, Studio và hỗ trợ
+
+Member dùng `/api/cart` để đọc/cập nhật giỏ MySQL. Khi đăng nhập, Frontend gửi giỏ Guest qua `/api/cart/merge` và chỉ xóa localStorage sau khi API xác nhận thành công. Checkout yêu cầu Member, chọn khu vực giao hàng Admin đã cấu hình, gọi `POST /api/orders/quote` để xác nhận giá hiện tại, voucher, điểm và phí giao hàng; `POST /api/orders` tính lại trong transaction rồi tạo đơn COD, snapshot giá/SKU/màu/địa chỉ, trừ kho/điểm và xóa giỏ.
+
+Member chỉ đọc/hủy đơn của chính mình qua `/api/orders`. Admin và `order_support_staff` đọc `/api/admin/orders` và chuyển trạng thái theo thứ tự `pending_confirmation → confirmed → preparing → shipped → delivered`; có thể hủy trước khi giao. Hủy trong transaction hoàn kho, điểm và voucher đúng một lần. Giao thành công ghi điểm một lần; các quy tắc lấy từ `loyalty_rules`.
+
+Admin quản lý khu vực giao hàng, voucher và phần thưởng tại `/api/admin/commerce`; không có phí ship hoặc phần thưởng mặc định ngoài các quy tắc Loyalty đã chốt. Member lưu/open bộ setup qua `/api/studio/setups`; Guest tiếp tục dùng localStorage. Chat Member dùng `/api/support/conversations`; guest chat dùng `/api/support/live/sessions` với token trong sessionStorage và dữ liệu RAM TTL 120 giây; Admin và `order_support_staff` quản lý guest chat tại `/api/admin/support/live/sessions`. Mọi tin nhắn chỉ là văn bản thuần và được render bằng `textContent`.
+
+Review yêu cầu Member và đúng `orderItemId` đã giao; xem điều kiện qua `/api/users/me/reviews/:productSlug`, gửi review tại `/api/products/:productSlug/reviews`. `/api/orders` trả review state cho từng dòng hàng để nút trong Tài khoản mở đúng sản phẩm và đơn đã giao. Admin/nhân viên nội dung duyệt tại `/api/admin/reviews`; khi duyệt lần đầu, backend cộng điểm snapshot trong cùng transaction và ghi `review_bonus` vào lịch sử điểm. Admin bật/tắt và đổi số điểm tại `/api/admin/loyalty/rules/review_bonus`.
+
+Chạy kiểm thử tập trung bằng `node --test test/cart-orders-commerce.test.js test/studio-support.test.js` trong thư mục `backend`; chạy toàn bộ suite bằng `npm test`. Test mock không thay cho kiểm tra migration, health DB, transaction và dữ liệu thật trên MySQL 8.0.46.

@@ -1,4 +1,7 @@
 const test = require('node:test');
+process.env.EMAIL_PROVIDER = 'smtp';
+delete process.env.RESEND_API_KEY;
+
 const assert = require('node:assert/strict');
 const { createService } = require('../src/modules/admin/staff.service');
 const { createStaffModel } = require('../src/modules/admin/staff.model');
@@ -6,6 +9,9 @@ const { createStaffSchema, acceptInvitationSchema } = require('../src/modules/ad
 const { hashToken } = require('../src/modules/auth/auth.security');
 const emailService = require('../src/modules/auth/email.service');
 const nodemailer = require('nodemailer');
+
+process.env.EMAIL_PROVIDER = 'smtp';
+delete process.env.RESEND_API_KEY;
 
 const fakeLogger = { error() { assert.fail('Email errors must not log secrets or raw error messages.'); } };
 
@@ -82,13 +88,15 @@ test('invitation acceptance enforces password length and opaque token format', (
 });
 
 test('staff invitation email reuses configured SMTP and includes the 24-hour acceptance link', async () => {
-  const variableNames = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM', 'SMTP_FROM', 'CLIENT_ORIGIN', 'EMAIL_VERIFICATION_URL', 'NODE_ENV'];
+  const variableNames = ['EMAIL_PROVIDER', 'RESEND_API_KEY', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM', 'SMTP_FROM', 'CLIENT_ORIGIN', 'EMAIL_VERIFICATION_URL', 'NODE_ENV'];
   const previous = new Map(variableNames.map((name) => [name, process.env[name]]));
   Object.assign(process.env, {
+    EMAIL_PROVIDER: 'smtp',
     SMTP_HOST: 'smtp.gmail.com', SMTP_PORT: '587', SMTP_SECURE: 'false',
     SMTP_USER: 'mailer@example.test', SMTP_PASSWORD: 'abcdefghijklmnop',
     MAIL_FROM: 'GÓC Desk <mailer@example.test>', CLIENT_ORIGIN: 'http://127.0.0.1:5500', NODE_ENV: 'development',
   });
+  delete process.env.RESEND_API_KEY;
   delete process.env.SMTP_FROM;
   delete process.env.EMAIL_VERIFICATION_URL;
   const originalCreateTransport = nodemailer.createTransport;

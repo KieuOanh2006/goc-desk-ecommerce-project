@@ -1,6 +1,16 @@
 const nodemailer = require('nodemailer');
 const { createApiError } = require('../../middlewares/error-handler');
 
+function getEmailProvider() {
+  const provider = process.env.EMAIL_PROVIDER?.trim().toLowerCase() || 'smtp';
+  if (!['smtp', 'resend'].includes(provider)) {
+    const error = createApiError(503, 'EMAIL_SERVICE_UNAVAILABLE', 'Email service is not configured.');
+    error.missing = ['EMAIL_PROVIDER must be smtp or resend'];
+    throw error;
+  }
+  return provider;
+}
+
 function getSmtpConfiguration() {
   const host = process.env.SMTP_HOST?.trim();
   const from = process.env.MAIL_FROM?.trim() || process.env.SMTP_FROM?.trim();
@@ -29,6 +39,20 @@ function getSmtpConfiguration() {
   }
 
   return { host, from, port, secure, username, password };
+}
+
+function getResendConfiguration() {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.MAIL_FROM?.trim();
+  const missing = [];
+  if (!apiKey) missing.push('RESEND_API_KEY');
+  if (!from) missing.push('MAIL_FROM');
+  if (missing.length) {
+    const error = createApiError(503, 'EMAIL_SERVICE_UNAVAILABLE', 'Email service is not configured.');
+    error.missing = missing;
+    throw error;
+  }
+  return { apiKey, from };
 }
 
 function getVerificationUrl() {
@@ -70,7 +94,9 @@ function getVerificationUrl() {
 }
 
 function getMailConfiguration() {
-  return { ...getSmtpConfiguration(), verificationUrl: getVerificationUrl() };
+  const provider = getEmailProvider();
+  const transport = provider === 'resend' ? getResendConfiguration() : getSmtpConfiguration();
+  return { ...transport, provider, verificationUrl: getVerificationUrl() };
 }
 
 function createTransport(configuration = getSmtpConfiguration()) {
@@ -87,6 +113,47 @@ function createTransport(configuration = getSmtpConfiguration()) {
   });
 }
 
+async function deliverEmail(configuration, message) {
+  if (configuration.provider === 'resend') {
+    let response;
+    try {
+      response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${configuration.apiKey}`,
+          'Content-Type': 'application/json',
+          ...(message.idempotencyKey ? { 'Idempotency-Key': message.idempotencyKey } : {}),
+        },
+        body: JSON.stringify({
+          from: configuration.from,
+          to: [message.to],
+          subject: message.subject,
+          text: message.text,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+    } catch (error) {
+      error.code ||= 'RESEND_NETWORK_ERROR';
+      throw error;
+    }
+    if (!response.ok) {
+      const error = new Error('Resend rejected the email request.');
+      error.code = 'RESEND_REQUEST_FAILED';
+      throw error;
+    }
+    return;
+  }
+
+  const transport = createTransport(configuration);
+  try {
+    const smtpMessage = { ...message, from: configuration.from };
+    delete smtpMessage.idempotencyKey;
+    await transport.sendMail(smtpMessage);
+  } finally {
+    transport.close();
+  }
+}
+
 function assertConfigured() {
   getMailConfiguration();
 }
@@ -95,61 +162,69 @@ async function sendVerificationEmail({ email, fullName, token }) {
   const config = getMailConfiguration();
   const verificationUrl = new URL(config.verificationUrl);
   verificationUrl.searchParams.set('token', token);
-
-  const transport = createTransport(config);
-
-  try {
-    await transport.sendMail({
-      from: config.from,
+  await deliverEmail(config, {
       to: email,
       subject: 'Xác minh email Góc Desk',
       text: `Xin chào ${fullName},\n\nMở liên kết sau trong vòng 24 giờ để xác minh email:\n${verificationUrl.toString()}\n\nNếu bạn không yêu cầu đăng ký, hãy bỏ qua thư này.`,
-    });
-  } finally {
-    transport.close();
-  }
+  });
 }
 
 async function sendStaffInvitationEmail({ email, fullName, token }) {
   const config = getMailConfiguration();
   const invitationUrl = new URL(config.verificationUrl);
   invitationUrl.searchParams.set('invitation', token);
-  const transport = createTransport(config);
-
-  try {
-    await transport.sendMail({
-      from: config.from,
+  await deliverEmail(config, {
       to: email,
       subject: 'Lời mời tham gia đội ngũ GÓC Desk',
       text: `Xin chào ${fullName},\n\nBạn được mời tham gia đội ngũ GÓC Desk. Mở liên kết sau trong vòng 24 giờ để xác nhận lời mời và đặt mật khẩu ban đầu:\n${invitationUrl.toString()}\n\nNếu bạn không mong đợi lời mời này, hãy bỏ qua email.`,
-    });
-  } finally {
-    transport.close();
-  }
+  });
 }
 
 async function sendPasswordResetEmail({ email, fullName, token }) {
   const config = getMailConfiguration();
   const resetUrl = new URL(config.verificationUrl);
   resetUrl.searchParams.set('resetPassword', token);
-  const transport = createTransport(config);
-  try {
-    await transport.sendMail({
-      from: config.from,
+  await deliverEmail(config, {
       to: email,
       subject: '[GÓC Desk] Đặt lại mật khẩu',
       text: `Xin chào ${fullName},\n\nMở liên kết sau trong vòng 60 phút để đặt lại mật khẩu GÓC Desk:\n${resetUrl.toString()}\n\nNếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.`,
-    });
-  } finally {
-    transport.close();
-  }
+  });
+}
+
+async function sendOrderConfirmationEmail({ email, fullName, orderNumber, totalAmount, items, idempotencyKey }) {
+  const config = getMailConfiguration();
+  const itemLines = items.map((item) => (
+    `- ${item.productName} × ${item.quantity}: ${item.lineTotal} VND`
+  ));
+  await deliverEmail(config, {
+    to: email,
+    subject: `Góc Desk xác nhận đơn ${orderNumber}`,
+    text: [
+      `Xin chào ${fullName},`,
+      '',
+      `Góc Desk đã nhận được đơn hàng ${orderNumber}.`,
+      '',
+      'Sản phẩm:',
+      ...itemLines,
+      '',
+      `Tổng thanh toán: ${totalAmount} VND`,
+      '',
+      'Bạn có thể đăng nhập vào tài khoản để theo dõi trạng thái đơn hàng. Cảm ơn bạn đã mua sắm tại Góc Desk.',
+    ].join('\n'),
+    idempotencyKey,
+    messageId: `<gocdesk-order-${orderNumber}@gocdesk.local>`,
+  });
 }
 
 module.exports = {
   assertConfigured,
   createTransport,
+  deliverEmail,
+  getEmailProvider,
   getMailConfiguration,
+  getResendConfiguration,
   getSmtpConfiguration,
+  sendOrderConfirmationEmail,
   sendStaffInvitationEmail,
   sendPasswordResetEmail,
   sendVerificationEmail,

@@ -30,7 +30,7 @@
     <span class="site-announcement-icon" aria-hidden="true">✦</span>
     <p class="site-announcement-message"
        data-announcement-message
-       aria-live="off">Một góc nhỏ, nhiều niềm vui · Miễn phí vận chuyển từ 499.000đ</p>
+       aria-live="off">Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn</p>
     <button type="button" class="site-announcement-close" aria-label="Đóng thông báo">
         <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="m6 6 12 12M18 6 6 18"/>
@@ -290,6 +290,15 @@
     function finish() {
         renderFooter();
         renderAnnouncement();
+
+        const supportStyle = document.createElement("link");
+        supportStyle.rel = "stylesheet";
+        supportStyle.href = "css/support-chat-widget.css";
+        document.head.append(supportStyle);
+        const supportScript = document.createElement("script");
+        supportScript.src = "js/support-chat-widget.js";
+        supportScript.defer = true;
+        document.body.append(supportScript);
 
         // Giữ sự kiện cũ cho js/cart-badge.js, js/home.js...
         document.dispatchEvent(new CustomEvent("site-shell:loaded"));

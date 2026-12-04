@@ -38,8 +38,8 @@
         announcementInitialized = true;
 
         const messages = [
-            'Một góc nhỏ, nhiều niềm vui · Miễn phí vận chuyển từ 499.000đ',
-            'Ưu đãi 10% cho đơn đầu tiên từ 500.000đ · Mã CHAMGOC10',
+            'Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn',
+            'Gợi ý sản phẩm cho góc học tập và làm việc',
             'Sắp xếp góc học tập, làm việc theo cách của riêng bạn',
             'Trải nghiệm thiết kế góc 3D miễn phí cùng Góc Desk'
         ];
@@ -109,11 +109,11 @@
 
         const slides = [
             ...carousel.querySelectorAll('[data-carousel-slide]')
-        ];
+        ].filter(slide => !slide.hidden);
 
         const dots = [
             ...carousel.querySelectorAll('[data-carousel-dot]')
-        ];
+        ].filter(dot => !dot.hidden);
 
         const previousButton = carousel.querySelector(
             '[data-carousel-prev]'

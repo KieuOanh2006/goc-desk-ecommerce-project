@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cấu hình Loyalty | Góc Desk</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-dashboard.css?v=brown-contrast-1">
+  <link rel="stylesheet" href="css/admin-navigation.css?v=soft-1">
+  <link rel="stylesheet" href="css/admin-loyalty.css">
+  <script src="js/api-client.js" defer></script>
+  <script src="js/admin-auth.js" defer></script>
+  <script src="js/admin-loyalty.js" defer></script>
+</head>
+<body class="page-admin-loyalty">
+  <a class="admin-skip" href="#loyalty-main">Đến nội dung quản trị</a>
+  <div class="admin-auth-status" id="admin-auth-status"><p role="status">Đang kiểm tra quyền truy cập…</p><button type="button" hidden>Thử lại</button></div>
+  <main id="admin-area" data-admin-role="loyalty" hidden>
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="index.html" aria-label="Góc Desk — Xem cửa hàng"><img src="images/logo1.png" width="156" alt="Góc Desk"><span class="admin-brand-caption">TRUNG TÂM QUẢN TRỊ</span></a>
+      <p class="admin-sidebar-label">CHƯƠNG TRÌNH THÀNH VIÊN</p>
+      <div class="admin-sidebar-bottom"><span class="admin-role">Loyalty</span><a href="points.html">Xem trang điểm thưởng ↗</a><button id="admin-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button></div>
+    </aside>
+    <section class="admin-content" id="loyalty-main" tabindex="-1">
+      <header><span>Không gian quản trị <span aria-hidden="true">/</span> <strong>Cấu hình Loyalty</strong></span><span class="loyalty-live-badge">Quy tắc từ MySQL</span></header>
+      <div class="loyalty-heading" id="loyalty-admin-heading"><div><p class="admin-eyebrow">ĐIỂM THƯỞNG</p><h1>Cấu hình Loyalty</h1><p>Điều chỉnh tỷ lệ tích điểm, giá trị quy đổi và giới hạn điểm dùng cho mỗi đơn.</p></div></div>
+      <p class="loyalty-status" id="loyalty-status" role="status" aria-live="polite">Đang tải cấu hình…</p>
+      <div class="loyalty-rule-grid" id="loyalty-rule-grid">
+        <form class="loyalty-rule-card" data-rule-code="order_earn_rate">
+          <h2>Tích điểm</h2>
+          <p>Số tiền hàng đủ điều kiện sau voucher để nhận 1 điểm.</p>
+          <label>VNĐ / điểm<input name="spendPerPoint" type="number" min="1" max="1000000000" step="1" required></label>
+          <button type="submit">Lưu tỷ lệ tích điểm</button>
+        </form>
+        <form class="loyalty-rule-card" data-rule-code="point_discount_value">
+          <h2>Quy đổi điểm</h2>
+          <p>Giá trị giảm cho mỗi điểm khi Member dùng điểm lúc đặt đơn.</p>
+          <label>VNĐ / điểm<input name="discountPerPoint" type="number" min="1" max="1000000" step="1" required></label>
+          <button type="submit">Lưu giá trị quy đổi</button>
+        </form>
+        <form class="loyalty-rule-card" data-rule-code="redemption_cap">
+          <h2>Giới hạn dùng điểm</h2>
+          <p>Tỷ lệ tối đa trên tiền hàng sau voucher có thể thanh toán bằng điểm.</p>
+          <label>Phần trăm<input name="percent" type="number" min="1" max="100" step="1" required></label>
+          <button type="submit">Lưu giới hạn</button>
+        </form>
+        <form class="loyalty-rule-card" data-rule-code="review_bonus">
+          <h2>Thưởng đánh giá</h2>
+          <p>Điểm được cộng một lần khi Admin duyệt đánh giá đã xác minh mua và nhận hàng.</p>
+          <label>Điểm / đánh giá<input name="points" type="number" min="0" max="10000" step="1" required></label>
+          <label class="loyalty-checkbox"><input name="isActive" type="checkbox"> Đang áp dụng cho đánh giá mới</label>
+          <button type="submit">Lưu thưởng đánh giá</button>
+        </form>
+      </div>
+      <section class="loyalty-tier-section" id="loyalty-tier-settings" aria-labelledby="loyalty-tiers-title">
+        <div class="loyalty-section-heading"><div><p class="admin-eyebrow">PHÂN HẠNG THÀNH VIÊN</p><h2 id="loyalty-tiers-title">Hạng thành viên</h2><p>Ngưỡng chi tiêu và quyền lợi lấy từ cấu hình do cửa hàng nhập. Để trống ngưỡng nếu hạng không có điều kiện tích lũy.</p></div></div>
+        <div class="loyalty-tier-layout">
+          <form class="loyalty-rule-card" id="loyalty-tier-form">
+            <h3 id="loyalty-tier-form-title">Thêm hạng</h3>
+            <label>Mã hạng<input name="code" required maxlength="40" pattern="[A-Za-z0-9_-]+" autocomplete="off"></label>
+            <label>Tên hạng<input name="name" required maxlength="80"></label>
+            <label>Thứ tự hiển thị<input name="tierRank" type="number" min="1" max="65535" step="1" required></label>
+            <label>Ngưỡng chi tiêu đủ điều kiện (VNĐ)<input name="qualifyingSpendThreshold" type="number" min="0" step="1"><small>Để trống nếu hạng này không yêu cầu ngưỡng.</small></label>
+            <label>Quyền lợi (JSON, tùy chọn)<textarea name="benefits" rows="4" placeholder='["Quyền lợi do cửa hàng cấu hình"]'></textarea></label>
+            <label class="loyalty-checkbox"><input name="isActive" type="checkbox" checked> Đang áp dụng</label>
+            <div class="loyalty-form-actions"><button type="submit" id="loyalty-tier-save">Lưu hạng</button><button type="button" id="loyalty-tier-cancel" hidden>Hủy chỉnh sửa</button></div>
+          </form>
+          <div class="loyalty-table-wrap"><table><caption class="sr-only">Cấu hình hạng thành viên từ database</caption><thead><tr><th>Hạng</th><th>Thứ tự</th><th>Ngưỡng</th><th>Quyền lợi</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="loyalty-tier-rows"></tbody></table></div>
+        </div>
+      </section>
+      <section class="loyalty-redemption-section" id="loyalty-redemptions" aria-labelledby="loyalty-redemptions-title">
+        <div class="loyalty-section-heading"><div><p class="admin-eyebrow">GIAO QUÀ</p><h2 id="loyalty-redemptions-title">Yêu cầu đổi quà</h2><p>Xác nhận giao quà đã hoàn tất. Yêu cầu đổi voucher giữ mã voucher để nhân viên đối chiếu.</p></div><label>Trạng thái<select id="loyalty-redemption-filter"><option value="pending">Đang chờ</option><option value="fulfilled">Đã giao</option></select></label></div>
+        <div class="loyalty-table-wrap"><table><caption class="sr-only">Yêu cầu đổi thưởng và trạng thái giao quà</caption><thead><tr><th>Ngày đổi</th><th>Khách hàng</th><th>Phần thưởng</th><th>Điểm</th><th>Mã voucher</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="loyalty-redemption-rows"></tbody></table></div>
+      </section>
+      <footer class="dashboard-footer">Góc Desk · Loyalty</footer>
+    </section>
+  </main>
+</body>
+</html>
