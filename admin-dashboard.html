@@ -18,11 +18,21 @@
       <form id="dashboard-range" class="dashboard-live-range"><label>Từ ngày<input id="dashboard-from" type="date" required></label><label>Đến ngày<input id="dashboard-to" type="date" required></label><button type="submit">Áp dụng khoảng ngày</button><div class="dashboard-range-presets" aria-label="Khoảng ngày nhanh"><button type="button" data-range-days="7">7 ngày</button><button type="button" data-range-days="30">30 ngày</button><button type="button" data-range-days="90">90 ngày</button></div></form>
       <p id="dashboard-status" class="dashboard-live-status" role="status" aria-live="polite">Đang tải số liệu…</p>
       <section id="dashboard-kpis" class="dashboard-live-kpis" aria-label="Chỉ số cửa hàng"></section>
+      <div class="dashboard-summary-grid">
+        <section class="dashboard-live-panel"><h2>Cơ cấu đơn trong kỳ</h2><p>Phân bổ các đơn đã tạo theo trạng thái hiện tại.</p><div id="dashboard-order-chart" class="dashboard-chart-body"></div></section>
+        <section class="dashboard-live-panel"><h2>Tổng quan khách hàng</h2><p>Khách mới trong kỳ thuộc nhóm tài khoản đang hoạt động.</p><div id="dashboard-customer-chart" class="dashboard-chart-body"></div></section>
+      </div>
       <div class="dashboard-live-grid">
-        <section class="dashboard-live-panel"><h2>Doanh thu hoàn tất theo ngày</h2><p>Đơn có trạng thái Hoàn tất trong khoảng ngày đã chọn.</p><div id="dashboard-daily" class="dashboard-daily"></div></section>
+        <section class="dashboard-live-panel"><h2>Doanh thu hoàn tất theo ngày</h2><p>Doanh thu của đơn hoàn tất, theo ngày tạo đơn trong kỳ.</p><div id="dashboard-daily" class="dashboard-daily"></div></section>
         <section class="dashboard-live-panel"><h2>Sản phẩm bán chạy</h2><p>Chỉ tính sản phẩm thuộc đơn hoàn tất trong khoảng ngày đã chọn.</p><div class="dashboard-table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Đã bán</th><th>Tiền hàng</th></tr></thead><tbody id="dashboard-best-sellers"></tbody></table></div></section>
         <section class="dashboard-live-panel dashboard-live-panel-wide"><h2>Đơn cần xử lý</h2><p>Đơn đang chờ xác nhận, chuẩn bị hoặc giao hàng.</p><div class="dashboard-table-wrap"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Trạng thái</th><th>Tổng tiền</th><th>Ngày tạo</th></tr></thead><tbody id="dashboard-active-orders"></tbody></table></div></section>
-        <section class="dashboard-live-panel dashboard-live-panel-wide"><h2>Báo cáo theo dõi riêng</h2><p>Lưu lượng truy cập/chuyển đổi và dữ liệu bảo hành chưa được tổng hợp tại dashboard. Đánh giá và yêu cầu hỗ trợ có màn quản lý riêng.</p><nav class="dashboard-report-links" aria-label="Mở màn quản lý liên quan"><a href="admin-orders.html">Đơn hàng</a><a href="admin-reviews.html">Đánh giá</a><a href="admin-support-requests.html">Yêu cầu hỗ trợ</a></nav></section>
+        <section class="dashboard-live-panel dashboard-live-panel-wide dashboard-reports"><h2>Báo cáo theo dõi riêng</h2><p>Lượt xem, chuyển đổi và yêu cầu bảo hành trong khoảng ngày đã chọn.</p>
+          <div class="dashboard-report-grid">
+            <section class="dashboard-report-card"><h3>Lượt xem sản phẩm</h3><p>Lịch sử xem được ghi nhận của thành viên đã đăng nhập; không bao gồm toàn bộ lượt truy cập website.</p><div id="dashboard-traffic-chart" class="dashboard-chart-body"></div></section>
+            <section class="dashboard-report-card"><h3>Chuyển đổi thành đơn hàng</h3><p>Tỷ lệ thành viên đã xem sản phẩm rồi tạo đơn chưa bị hủy trong cùng kỳ.</p><div id="dashboard-conversion-chart" class="dashboard-chart-body"></div></section>
+            <section class="dashboard-report-card"><h3>Theo dõi bảo hành</h3><p>Trạng thái hiện tại của các yêu cầu bảo hành được tạo trong kỳ.</p><div id="dashboard-warranty-chart" class="dashboard-chart-body"></div></section>
+          </div>
+        </section>
       </div>
       <footer class="dashboard-footer">Góc Desk · Dashboard quản trị</footer>
     </section>
