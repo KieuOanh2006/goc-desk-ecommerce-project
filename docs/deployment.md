@@ -39,6 +39,10 @@ UPLOAD_DIR=/data/uploads
 DB_CONNECTION_LIMIT=5
 ```
 
+Until Gmail OAuth is configured, keep registration disabled and email delivery
+disabled. `EMAIL_PROVIDER=disabled` makes email-dependent operations fail closed.
+After adding the Gmail OAuth variables below, set `EMAIL_PROVIDER=gmail_api`.
+
 Use Railway's injected `PORT`. Remove any `HOST=127.0.0.1` setting.
 Reference the MySQL service's private host/port/database/user/password using
 Railway reference variables for `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
@@ -112,11 +116,42 @@ access is temporarily required for import, disable it immediately afterward.
 verification return a clear service-unavailable response before writes/mail;
 staff login continues to work. Do not manually mark arbitrary Members verified.
 
-Gmail SMTP is local-only. Railway Hobby requires an HTTPS email provider.
-To open registration in a later release, configure a supported provider and
-verified sender, set the verification link to the deployed HTTPS account page,
-test delivery and one-time verification, then enable registration. VNPAY
-Merchant Code/Hash Secret and public IPN are a separate later acceptance step.
+Gmail API code is available, but do not use an External app's Testing refresh
+token for ongoing Railway sending: it expires after 7 days. For a local demo,
+configure External audience, add the sender mailbox as a test user, create a
+Desktop OAuth client, and authorize only
+`https://www.googleapis.com/auth/gmail.send`. The local helper
+`npm run gmail:authorize` exchanges the one-time code and saves the refresh
+token only in ignored `backend/.env`.
+
+The selected ongoing-use path keeps the existing External project and limits
+OAuth authorization to the sender mailbox. Google documents verification
+exceptions for limited audiences, although unverified apps still show a warning
+and have an OAuth user cap. The current Publishing Status control is disabled
+until app name, support email, homepage and privacy policy are completed in
+Branding. Sensitive-scope review requirements depend on the app's audience and
+use. Railway's shared hostname is not presumed to be owned by the project.
+Keep Railway Gmail and registration disabled until the owner completes the
+required Google setup, obtains a fresh token outside Testing, and proves real
+delivery from Railway. Customers never grant Gmail access.
+
+Set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`,
+`GMAIL_SENDER_EMAIL`, `MAIL_FROM`, `CLIENT_ORIGIN`, and an HTTPS
+`EMAIL_VERIFICATION_URL` in Railway Variables. `MAIL_FROM` must use the same
+mailbox as `GMAIL_SENDER_EMAIL`. Never put OAuth credentials in Git or chat.
+After publishing/configuring OAuth for the intended audience, the Google
+account owner should create a fresh refresh token and enter it directly into
+Railway Variables. Read [OAuth app
+publishing states and verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview),
+[OAuth policy requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance),
+[refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration),
+and [Gmail API sending](https://developers.google.com/workspace/gmail/api/guides/sending).
+`gcloud auth login` is separate from this Gmail OAuth grant and does not replace it.
+
+Keep `PUBLIC_REGISTRATION_ENABLED=false` until a real email test succeeds on
+Railway and the team completes registration, link verification, and login from
+the deployed site. VNPAY Merchant Code/Hash Secret and public IPN are a separate
+acceptance step.
 
 ## Acceptance and recovery
 
