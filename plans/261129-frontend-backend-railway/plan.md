@@ -14,7 +14,7 @@ created: "2026-11-29"
 Hoàn thiện các luồng mua hàng, quản trị, tài khoản, Studio và CSKH; xác minh bằng test lẫn MySQL local thật; demo bản local cho anh trước khi commit/push. Railway chỉ triển khai sau PR vào `main` được leader review và merge.
 
 - Một Web Railway phục vụ frontend và `/api` cùng origin; MySQL 8.0.46 là service private. Node.js 26.13.1.
-- Resend HTTPS cho email thật sau khi tên miền gửi được xác minh. Guest dùng giỏ/setup local; Member phải đăng nhập trước khi đặt COD.
+- Gmail API provider implementation is available; Railway stays on its current safe mail setting until Gmail OAuth production requirements are met. See [Gmail API mailer plan](../261204-gmail-api-mailer/plan.md). Guest dùng giỏ/setup local; Member phải đăng nhập trước khi đặt COD.
 - Loyalty: 10.000đ tiền hàng sau voucher = 1 điểm; 1 điểm = 100đ; mức đổi tối đa 10% tiền hàng sau voucher. Hủy đơn hoàn đúng một lần tồn kho, điểm đã dùng và lượt voucher còn hạn.
 - Chat Member được lưu trong MySQL; chat Guest dùng token riêng, RAM TTL 120 giây và Admin/`order_support_staff` cùng inbox. Review yêu cầu Member nhận đúng dòng hàng; thưởng 5 điểm mặc định khi duyệt lần đầu và Admin có thể cấu hình. Không có chatbot AI trong đợt này.
 - Quy trình: đồng bộ `main` → nhánh riêng → tự test → demo anh → anh xác nhận commit/push → PR → leader review/merge → Railway deploy → nhóm kiểm tra.
@@ -24,7 +24,7 @@ Hoàn thiện các luồng mua hàng, quản trị, tài khoản, Studio và CSK
 | Giai đoạn | Nội dung | Trạng thái |
 |---|---|---|
 | [1 — Nền tích hợp](phase-01-baseline-v-n-n-t-ch-h-p.md) | Migration, artifact chỉ chứa tài nguyên public | DB gốc đã lên v6, checksum khớp; backup mới restore và nâng cấp cách ly đạt |
-| [2 — Auth/Resend](phase-02-email-resend-v-t-i-kho-n.md) | Auth và email Resend | Đã xác nhận tài khoản local qua token; gửi cho người nhận khác cần domain xác minh |
+| [2 — Auth/Resend](phase-02-email-resend-v-t-i-kho-n.md) | Auth links and prior Resend provider | Local verification flow completed; Gmail API provider implementation is tracked in the [current plan](../261204-gmail-api-mailer/plan.md) |
 | [3 — Catalog](phase-03-danh-m-c-v-qu-n-tr.md) | Catalog, sản phẩm, lọc và quản trị | MySQL QA và Chrome: trang chi tiết, biến thể, tồn kho, gợi ý API và thêm giỏ đã qua |
 | [4 — Nội dung](phase-04-n-i-dung-website.md) | Nội dung public và quản trị | API, editor và trạng thái rỗng/lỗi có; kiểm tra DB/demo publish còn pending |
 | [5 — Loyalty](phase-05-loyalty-v-c-u-h-nh-th-ng-m-i.md) | Shipping, voucher, Loyalty, hạng/reward | Voucher, phí ship và điểm thành viên đã được kiểm tra trên dữ liệu QA trong luồng đặt đơn |
@@ -57,7 +57,7 @@ Hoàn thiện các luồng mua hàng, quản trị, tài khoản, Studio và CSK
 
 ## Cổng phát hành Railway
 
-Một Web `/backend` cùng MySQL private, Node 26.13.1/MySQL 8.0.46 được xác nhận khả dụng; variables DB/CLIENT_ORIGIN/Resend; migration chạy ở pre-deploy một tiến trình; health `/api/health`; persistent volume, backup trước migration và restore đã thử; auto deploy từ `main` sau PR merge; nhóm test và theo dõi log/chi phí.
+Một Web `/backend` cùng MySQL private, Node 26.13.1/MySQL 8.0.46 được xác nhận khả dụng; variables DB/CLIENT_ORIGIN/Gmail API OAuth; migration chạy ở pre-deploy một tiến trình; health `/api/health`; persistent volume, backup trước migration và restore đã thử; auto deploy từ `main` sau PR merge; nhóm test và theo dõi log/chi phí. Giữ đăng ký tắt cho tới khi xác minh gửi mail Gmail API thật.
 
 ## Ghi nhận môi trường
 

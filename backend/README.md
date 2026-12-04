@@ -25,10 +25,35 @@ xây dựng hoặc tích hợp endpoint mới.
 ### Chạy Backend trên máy cá nhân
 
 Tạo `backend/.env` từ `backend/.env.example` và điền cấu hình MySQL của máy bạn.
-Điền biến email theo nhà cung cấp đang dùng. Mặc định local dùng SMTP; khi
-chọn Resend, đặt `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` và `MAIL_FROM` theo
-địa chỉ gửi thuộc domain đã xác minh. `CLIENT_ORIGIN` phải khớp địa chỉ
-Frontend đang chạy. Giữ thông tin đăng nhập trong `.env` trên máy cá nhân.
+Điền biến email theo nhà cung cấp đang dùng. Mặc định local giữ SMTP. Để demo
+Gmail API, tạo project Google Cloud, bật Gmail API và cấu hình OAuth consent
+cho External audience (tài khoản Google cá nhân không có Internal audience).
+Giữ app ở Testing, thêm mailbox gửi làm test user, tạo OAuth Desktop client rồi
+đặt `EMAIL_PROVIDER=gmail_api`,
+`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_SENDER_EMAIL` và
+`MAIL_FROM=Góc Desk <sender@gmail.com>`. `MAIL_FROM` phải dùng đúng mailbox đã
+cấp quyền OAuth. Chạy `npm run gmail:authorize` để mở trang Google cấp quyền
+`gmail.send`; helper lưu refresh token vào `backend/.env` mà không in token ra
+terminal. Refresh token của app External ở Testing tự hết hạn sau 7 ngày, nên
+chỉ dùng cấu hình này cho local demo. Muốn gửi liên tục trên Railway, app phải
+được cấu hình cho đúng đối tượng để chạy In production: app External ở Testing
+hết hạn token sau 7 ngày; ngoại lệ cho đối tượng giới hạn có thể tránh bước duyệt
+đầy đủ nhưng vẫn có cảnh báo app chưa xác minh và giới hạn người cấp quyền.
+Google Cloud hiện khóa nút Publish cho tới khi có app name, support email,
+homepage và privacy policy trong Branding. Scope `gmail.send` là sensitive;
+điều kiện duyệt phụ thuộc phạm vi và cách sử dụng. Railway hostname không được
+coi là domain nhóm sở hữu. Giữ đăng ký Railway tắt đến khi xác nhận được đường
+OAuth hợp lệ, cấp token mới ngoài Testing và thử gửi thật trên Railway.
+`gcloud auth login` chỉ đăng nhập CLI quản lý Google Cloud, không thay thế lần
+cấp quyền Gmail. Resend vẫn được giữ nếu cần dùng API key và sender domain đã
+xác minh. `CLIENT_ORIGIN` phải khớp địa chỉ Frontend đang chạy. Giữ thông tin
+đăng nhập trong `.env` trên máy cá nhân. Xem [OAuth app
+states and verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview),
+[OAuth verification exceptions](https://support.google.com/cloud/answer/13464323),
+[OAuth policy requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance),
+[refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration),
+[Gmail API send guide](https://developers.google.com/workspace/gmail/api/guides/sending)
+và [Gmail API scopes](https://developers.google.com/workspace/gmail/api/auth/scopes).
 
 ```dotenv
 NODE_ENV=development
@@ -48,8 +73,23 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=
 SMTP_PASSWORD=
+EMAIL_PROVIDER=gmail_api
+GMAIL_CLIENT_ID=
+GMAIL_CLIENT_SECRET=
+GMAIL_REFRESH_TOKEN=
+GMAIL_SENDER_EMAIL=
 MAIL_FROM=
 ```
+
+Sau khi `gmail:authorize` hoàn tất, kiểm tra gửi thử tới mailbox của sender:
+
+```powershell
+npm.cmd run email:test
+```
+
+Muốn gửi email test tới địa chỉ khác, chỉ rõ người nhận:
+`npm.cmd run email:test -- --to=you@example.com`. Với Resend, bắt buộc chọn
+người nhận rõ ràng bằng `--to` hoặc `EMAIL_TEST_TO`.
 
 Để chạy thử qua mạng LAN, đặt `HOST=0.0.0.0` và cập nhật `CLIENT_ORIGIN` theo
 địa chỉ Frontend truy cập từ thiết bị thử nghiệm. Sau khi cấu hình, chạy từ
@@ -187,13 +227,22 @@ Mặc định không đặt cờ này sẽ giữ hành vi đăng ký hiện tạ
 Railway cung cấp phiên bản runtime và image tương ứng cần được xác minh trước
 khi phát hành; không đổi pin phiên bản âm thầm.
 
-Email hiện vẫn dùng Gmail SMTP ở local. Railway Hobby chặn outbound SMTP;
-đặt Web service trên Railway dùng `EMAIL_PROVIDER=resend` cùng
-`RESEND_API_KEY`, `MAIL_FROM` và `CLIENT_ORIGIN` dạng HTTPS. Chỉ điền API key
-trong Railway Variables, không đưa vào Git. `MAIL_FROM` cần thuộc domain gửi
-đã xác minh trước khi kiểm thử email xác thực ngoài production. Resend nhận
-email qua HTTPS API; tham khảo [Resend Send Email](https://resend.com/docs/api-reference/emails/send-email).
-[Railway Outbound Networking](https://docs.railway.com/networking/outbound-networking)
+Railway dùng `EMAIL_PROVIDER=gmail_api` để gửi email xác minh, mời nhân viên,
+đặt lại mật khẩu và xác nhận đơn qua Gmail API. Trong Railway Variables, đặt
+`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`,
+`GMAIL_SENDER_EMAIL`, `MAIL_FROM`, `CLIENT_ORIGIN` và HTTPS
+`EMAIL_VERIFICATION_URL`. Không thêm secret vào Git. Tắt đăng ký công khai đến
+khi email xác minh chạy xuyên suốt trên Railway. Giữ SMTP và Resend làm provider
+được hỗ trợ cho môi trường khác.
+
+Gmail API dùng scope gửi mail giới hạn và OAuth token có thể bị thu hồi; nếu
+refresh token không còn hợp lệ, cấp quyền lại bằng `npm run gmail:authorize` rồi
+cập nhật Railway Variables. Gmail API không có idempotency key; timeout sau khi
+Google đã nhận email có thể khiến outbox gửi lặp ở lần retry. Message-ID ổn định
+giúp giảm email trùng trong hộp thư nhưng không bảo đảm gửi đúng một lần.
+Tham khảo [Gmail API send](https://developers.google.com/workspace/gmail/api/guides/sending),
+[Gmail send scope](https://developers.google.com/workspace/gmail/api/auth/scopes)
+và [Railway outbound networking](https://docs.railway.com/networking/outbound-networking).
 
 ## 2. Phân công nhiệm vụ
 
@@ -251,16 +300,18 @@ hạn tối đa 5 yêu cầu mỗi IP mỗi giờ trong một tiến trình và 
 Số điện thoại di động Việt Nam được chuẩn hóa và lưu theo E.164 (`+84` và 9 chữ số thuê bao).
 Đăng nhập và kiểm tra trùng sử dụng cùng quy tắc chuẩn hóa.
 
-Email xác minh cần cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`,
-`SMTP_PASSWORD` và `MAIL_FROM`. Với Gmail, dùng App Password 16 ký tự; service loại bỏ
-khoảng trắng phân nhóm trước khi xác thực. `EMAIL_VERIFICATION_URL` là tùy chọn; mặc định
-link dùng `CLIENT_ORIGIN/account.html`.
-Khi SMTP chưa cấu hình hoặc gửi lỗi, API trả lỗi dịch vụ an toàn, không trả token.
+Email xác minh hỗ trợ các provider SMTP, Resend và Gmail API. Gmail API cần
+`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`,
+`GMAIL_SENDER_EMAIL` và `MAIL_FROM` khớp mailbox đã cấp quyền. `EMAIL_VERIFICATION_URL`
+là tùy chọn; mặc định link dùng `CLIENT_ORIGIN/account.html`. Khi provider chưa
+cấu hình hoặc gửi lỗi, API trả lỗi dịch vụ an toàn, không trả token.
 Email URL chỉ đưa token một lần; Frontend cần tích hợp gọi `/api/auth/verify-email` sau
 khi người dùng mở URL.
 
 Chạy kiểm thử Backend bằng `npm test` trong thư mục `backend`.
-Kiểm tra kết nối Gmail và gửi email thử đến tài khoản `SMTP_USER` bằng `npm run email:test`.
+Kiểm tra gửi email thử bằng `npm run email:test`; mặc định gửi về mailbox sender
+đối với SMTP/Gmail API. Người nhận khác phải được chỉ rõ bằng `--to` hoặc
+`EMAIL_TEST_TO`.
 
 Để kiểm tra API với MySQL local thật, đặt `NODE_ENV=development`, `DB_HOST=127.0.0.1` hoặc `localhost` và cung cấp ba biến `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_CONTENT_STAFF_PASSWORD`, `BOOTSTRAP_ORDER_STAFF_PASSWORD` trong môi trường local, rồi chạy `node scripts/test-local-backend.js` từ `backend`. Script tạo ba tài khoản test nếu cả ba chưa tồn tại; nếu đã tồn tại, dùng mật khẩu tương ứng và không sửa tài khoản. Script mở HTTP server trên cổng tạm, gọi API bằng session thật, tạo fixture riêng và dọn fixture sau khi chạy; ba tài khoản test được giữ lại. Báo cáo HTML/JSON được lưu tại `plans/261125-0228-backend-catalog-content-3d/reports/local-backend-live-results.*` tính từ gốc dự án. Không đưa mật khẩu vào script hoặc báo cáo.
 

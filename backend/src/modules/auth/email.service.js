@@ -1,11 +1,18 @@
 const nodemailer = require('nodemailer');
+const parseAddressList = require('nodemailer/lib/addressparser');
+const { google } = require('googleapis');
 const { createApiError } = require('../../middlewares/error-handler');
+
+const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
+const GMAIL_API_TIMEOUT_MS = 10000;
+const EMAIL_SUBJECT_PREFIX = '[Góc Desk]';
+let cachedGmailApi;
 
 function getEmailProvider() {
   const provider = process.env.EMAIL_PROVIDER?.trim().toLowerCase() || 'smtp';
-  if (!['smtp', 'resend'].includes(provider)) {
+  if (!['disabled', 'smtp', 'resend', 'gmail_api'].includes(provider)) {
     const error = createApiError(503, 'EMAIL_SERVICE_UNAVAILABLE', 'Email service is not configured.');
-    error.missing = ['EMAIL_PROVIDER must be smtp or resend'];
+    error.missing = ['EMAIL_PROVIDER must be disabled, smtp, resend, or gmail_api'];
     throw error;
   }
   return provider;
@@ -55,6 +62,37 @@ function getResendConfiguration() {
   return { apiKey, from };
 }
 
+function getGmailApiConfiguration() {
+  const clientId = process.env.GMAIL_CLIENT_ID?.trim();
+  const clientSecret = process.env.GMAIL_CLIENT_SECRET?.trim();
+  const refreshToken = process.env.GMAIL_REFRESH_TOKEN?.trim();
+  const senderEmail = process.env.GMAIL_SENDER_EMAIL?.trim();
+  const from = process.env.MAIL_FROM?.trim();
+  const missing = [];
+  if (!clientId) missing.push('GMAIL_CLIENT_ID');
+  if (!clientSecret) missing.push('GMAIL_CLIENT_SECRET');
+  if (!refreshToken) missing.push('GMAIL_REFRESH_TOKEN');
+  if (!senderEmail) missing.push('GMAIL_SENDER_EMAIL');
+  if (!from) missing.push('MAIL_FROM');
+  if (missing.length) {
+    const error = createApiError(503, 'EMAIL_SERVICE_UNAVAILABLE', 'Email service is not configured.');
+    error.missing = missing;
+    throw error;
+  }
+
+  const sender = parseAddressList(senderEmail).filter((address) => address.address);
+  const fromAddresses = parseAddressList(from).filter((address) => address.address);
+  if (sender.length !== 1 || fromAddresses.length !== 1
+    || sender[0].address.toLowerCase() !== senderEmail.toLowerCase()
+    || fromAddresses[0].address.toLowerCase() !== senderEmail.toLowerCase()) {
+    const error = createApiError(503, 'EMAIL_SERVICE_UNAVAILABLE', 'Email service is not configured.');
+    error.missing = ['GMAIL_SENDER_EMAIL and MAIL_FROM must use the authorized Gmail address'];
+    throw error;
+  }
+
+  return { clientId, clientSecret, refreshToken, senderEmail, from };
+}
+
 function getVerificationUrl() {
   const clientOrigins = (process.env.CLIENT_ORIGIN || '')
     .split(',')
@@ -95,7 +133,14 @@ function getVerificationUrl() {
 
 function getMailConfiguration() {
   const provider = getEmailProvider();
-  const transport = provider === 'resend' ? getResendConfiguration() : getSmtpConfiguration();
+  if (provider === 'disabled') {
+    const error = createApiError(503, 'EMAIL_SERVICE_UNAVAILABLE', 'Email delivery is disabled.');
+    error.missing = ['EMAIL_PROVIDER is disabled'];
+    throw error;
+  }
+  const transport = provider === 'resend'
+    ? getResendConfiguration()
+    : provider === 'gmail_api' ? getGmailApiConfiguration() : getSmtpConfiguration();
   return { ...transport, provider, verificationUrl: getVerificationUrl() };
 }
 
@@ -113,7 +158,39 @@ function createTransport(configuration = getSmtpConfiguration()) {
   });
 }
 
+function getGmailApiClient(configuration) {
+  const cachedConfiguration = cachedGmailApi?.configuration;
+  const matchesCachedConfiguration = cachedConfiguration
+    && cachedConfiguration.clientId === configuration.clientId
+    && cachedConfiguration.clientSecret === configuration.clientSecret
+    && cachedConfiguration.refreshToken === configuration.refreshToken;
+  if (matchesCachedConfiguration) return cachedGmailApi.client;
+
+  const auth = new google.auth.OAuth2({
+    clientId: configuration.clientId,
+    clientSecret: configuration.clientSecret,
+    transporterOptions: { timeout: GMAIL_API_TIMEOUT_MS },
+  });
+  auth.setCredentials({ refresh_token: configuration.refreshToken });
+  const client = google.gmail({ version: 'v1', auth });
+  cachedGmailApi = {
+    configuration: {
+      clientId: configuration.clientId,
+      clientSecret: configuration.clientSecret,
+      refreshToken: configuration.refreshToken,
+    },
+    client,
+  };
+  return client;
+}
+
 async function deliverEmail(configuration, message) {
+  if (configuration.provider === 'disabled') {
+    const error = createApiError(503, 'EMAIL_SERVICE_UNAVAILABLE', 'Email delivery is disabled.');
+    error.missing = ['EMAIL_PROVIDER is disabled'];
+    throw error;
+  }
+
   if (configuration.provider === 'resend') {
     let response;
     try {
@@ -144,6 +221,38 @@ async function deliverEmail(configuration, message) {
     return;
   }
 
+  if (configuration.provider === 'gmail_api') {
+    const mimeTransport = nodemailer.createTransport({
+      streamTransport: true,
+      buffer: true,
+      newline: 'unix',
+    });
+    let raw;
+    try {
+      const mimeMessage = await mimeTransport.sendMail({ ...message, from: configuration.from });
+      raw = mimeMessage.message.toString('base64url');
+    } finally {
+      mimeTransport.close();
+    }
+
+    const gmail = getGmailApiClient(configuration);
+    try {
+      await gmail.users.messages.send({
+        userId: 'me',
+        requestBody: { raw },
+      }, { timeout: GMAIL_API_TIMEOUT_MS });
+    } catch (cause) {
+      const status = Number(cause?.response?.status || cause?.code);
+      const providerError = cause?.response?.data?.error;
+      const error = new Error('Gmail API rejected the email request.');
+      error.code = status === 401 || status === 403 || providerError === 'invalid_grant'
+        ? 'GMAIL_API_AUTH_FAILED'
+        : status === 429 ? 'GMAIL_API_RATE_LIMITED' : 'GMAIL_API_SEND_FAILED';
+      throw error;
+    }
+    return;
+  }
+
   const transport = createTransport(configuration);
   try {
     const smtpMessage = { ...message, from: configuration.from };
@@ -164,7 +273,7 @@ async function sendVerificationEmail({ email, fullName, token }) {
   verificationUrl.searchParams.set('token', token);
   await deliverEmail(config, {
       to: email,
-      subject: 'Xác minh email Góc Desk',
+      subject: `${EMAIL_SUBJECT_PREFIX} Xác minh email`,
       text: `Xin chào ${fullName},\n\nMở liên kết sau trong vòng 24 giờ để xác minh email:\n${verificationUrl.toString()}\n\nNếu bạn không yêu cầu đăng ký, hãy bỏ qua thư này.`,
   });
 }
@@ -175,8 +284,8 @@ async function sendStaffInvitationEmail({ email, fullName, token }) {
   invitationUrl.searchParams.set('invitation', token);
   await deliverEmail(config, {
       to: email,
-      subject: 'Lời mời tham gia đội ngũ GÓC Desk',
-      text: `Xin chào ${fullName},\n\nBạn được mời tham gia đội ngũ GÓC Desk. Mở liên kết sau trong vòng 24 giờ để xác nhận lời mời và đặt mật khẩu ban đầu:\n${invitationUrl.toString()}\n\nNếu bạn không mong đợi lời mời này, hãy bỏ qua email.`,
+      subject: `${EMAIL_SUBJECT_PREFIX} Lời mời tham gia đội ngũ`,
+      text: `Xin chào ${fullName},\n\nBạn được mời tham gia đội ngũ Góc Desk. Mở liên kết sau trong vòng 24 giờ để xác nhận lời mời và đặt mật khẩu ban đầu:\n${invitationUrl.toString()}\n\nNếu bạn không mong đợi lời mời này, hãy bỏ qua email.`,
   });
 }
 
@@ -186,8 +295,8 @@ async function sendPasswordResetEmail({ email, fullName, token }) {
   resetUrl.searchParams.set('resetPassword', token);
   await deliverEmail(config, {
       to: email,
-      subject: '[GÓC Desk] Đặt lại mật khẩu',
-      text: `Xin chào ${fullName},\n\nMở liên kết sau trong vòng 60 phút để đặt lại mật khẩu GÓC Desk:\n${resetUrl.toString()}\n\nNếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.`,
+      subject: `${EMAIL_SUBJECT_PREFIX} Đặt lại mật khẩu`,
+      text: `Xin chào ${fullName},\n\nMở liên kết sau trong vòng 60 phút để đặt lại mật khẩu Góc Desk:\n${resetUrl.toString()}\n\nNếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.`,
   });
 }
 
@@ -198,7 +307,7 @@ async function sendOrderConfirmationEmail({ email, fullName, orderNumber, totalA
   ));
   await deliverEmail(config, {
     to: email,
-    subject: `Góc Desk xác nhận đơn ${orderNumber}`,
+    subject: `${EMAIL_SUBJECT_PREFIX} Xác nhận đơn hàng ${orderNumber}`,
     text: [
       `Xin chào ${fullName},`,
       '',
@@ -221,6 +330,8 @@ module.exports = {
   createTransport,
   deliverEmail,
   getEmailProvider,
+  getGmailApiConfiguration,
+  GMAIL_SEND_SCOPE,
   getMailConfiguration,
   getResendConfiguration,
   getSmtpConfiguration,

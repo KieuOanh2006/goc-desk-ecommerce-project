@@ -1,30 +1,23 @@
 ---
 phase: 2
-title: "Email Resend và tài khoản"
-status: in-progress
+title: "Auth and Resend (superseded)"
+status: superseded
 effort: "medium"
 ---
 
-# Phase 2: Email Resend và tài khoản
+# Historical Phase 2: Auth and Resend
 
-## Overview
+This phase records the earlier Resend option and completed account-link work.
+Gmail API is now implemented for local use. Railway activation is pending
+production OAuth readiness; current implementation and acceptance criteria are
+in the [Gmail API mailer plan](../261204-gmail-api-mailer/plan.md).
 
-Giữ API tài khoản hiện có, dùng Resend HTTPS provider cho xác minh email trên hosting và đảm bảo Frontend xử lý link/token an toàn. Gửi mail thật cần domain sender đã xác minh.
+## Completed in the earlier phase
 
-## Implementation Steps
+- Resend HTTPS provider and mock tests were added while evaluating verified sender domains.
+- Auth links for verification, staff invitation and password reset remained same-origin.
+- Email tokens are stored hashed, and send failures do not return tokens to clients.
+- Local email verification was confirmed against the account and token records.
 
-1. Giữ `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM`, `CLIENT_ORIGIN` trong môi trường; không lưu secrets vào Git.
-2. Kiểm tra xác minh, gửi lại xác minh, reset mật khẩu và invitation đều dùng link Frontend same-origin.
-3. Test provider request, lỗi provider không lộ response/token và API auth schemas.
-4. Kiểm tra gửi email thật sau khi nhóm cấu hình sender domain; hiện chưa có sender domain được xác minh.
-
-## Success Criteria
-
-- [x] Resend HTTPS provider và test mock đạt trong full Backend suite.
-- [x] Token email chỉ lưu hash; lỗi gửi không trả token.
-- [x] Luồng xác minh trên local đã hoàn tất: tài khoản active, `email_verified_at` có giá trị và token xác minh đã được tiêu thụ.
-- [ ] Kiểm tra gửi tới người nhận khác sau khi xác minh domain gửi; sandbox `resend.dev` chỉ cho phép gửi đến email của chủ tài khoản Resend.
-
-## Risks / rollback
-
-- Sender sandbox hiện dùng được cho tài khoản chủ Resend để kiểm tra luồng. Gửi cho thành viên khác vẫn cần domain gửi được xác minh; không đưa API key vào Git.
+The Resend sender-domain check was not completed and is no longer a release
+dependency. There are no active tasks in this historical phase.
