@@ -8,6 +8,13 @@
 /backend/dist
 **/.env
 **/.env.*
+**/.local-qa-credentials*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/secrets
+/backend/data/uploads
 **/*.log
 /docs
 /plans

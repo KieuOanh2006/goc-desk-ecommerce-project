@@ -75,21 +75,25 @@ jobs:
         working-directory: backend
         run: npm run build:frontend
 
-      - name: Build isolated runtime image
-        run: docker build --file Dockerfile.local --tag gocdesk-local-check .
+      - name: Build Railway runtime image
+        run: docker build --file Dockerfile.railway --tag gocdesk-local-check .
+
+      - name: Check image migrations without a volume
+        run: |
+          docker run --rm --network host \
+            --env DB_HOST --env DB_PORT --env DB_NAME --env DB_USER --env DB_PASSWORD \
+            gocdesk-local-check node scripts/migrate-database.js
 
       - name: Check runtime image health and file boundary
         shell: bash
         run: |
-          docker run --detach --rm --name gocdesk-local-check \
-            --publish 127.0.0.1:3000:3000 \
-            --env DB_HOST=127.0.0.1 \
-            --env DB_PORT=3306 \
-            --env DB_NAME=goc_desk_ci \
-            --env DB_USER=root \
-            --env DB_PASSWORD=ci-root-password \
+          docker volume create gocdesk-uploads-check
+          trap 'docker stop gocdesk-local-check >/dev/null 2>&1 || true; docker volume rm gocdesk-uploads-check >/dev/null 2>&1 || true' EXIT
+          docker run --detach --rm --name gocdesk-local-check --network host \
+            --mount source=gocdesk-uploads-check,target=/data \
+            --env PORT=3000 \
+            --env DB_HOST --env DB_PORT --env DB_NAME --env DB_USER --env DB_PASSWORD \
             gocdesk-local-check
-          trap 'docker stop gocdesk-local-check >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:3000/api/health > /tmp/gocdesk-health.json; then
               break
@@ -97,4 +101,17 @@ jobs:
             sleep 1
           done
           grep -q '"status":"ok"' /tmp/gocdesk-health.json
+          curl --fail --silent http://127.0.0.1:3000/api/health/db > /tmp/gocdesk-db-health.json
+          grep -q '"status":"ok"' /tmp/gocdesk-db-health.json
+          curl --fail --silent http://127.0.0.1:3000/ > /tmp/gocdesk-index.html
+          grep -qi '<!doctype html>' /tmp/gocdesk-index.html
+          docker exec --user node gocdesk-local-check node -e '
+            const fs = require("node:fs");
+            const stat = fs.statSync("/data/uploads");
+            if (stat.uid !== process.getuid()) throw new Error("Upload volume is not owned by node");
+            fs.writeFileSync("/data/uploads/.ci-write-check", "ok");
+            fs.unlinkSync("/data/uploads/.ci-write-check");
+            const status = fs.readFileSync("/proc/1/status", "utf8");
+            if (!/^Uid:\s+1000\s+1000\s+1000\s+1000$/m.test(status)) throw new Error("Web server is not running as node");
+          '
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/backend/README.md)" = "404"
