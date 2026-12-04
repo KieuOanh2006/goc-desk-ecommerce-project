@@ -41,6 +41,8 @@
     let memberAuthenticated = false;
     let sessionCheckInProgress = false;
     let authStateRevision = 0;
+    let registrationEnabled = null;
+    const registrationUnavailableMessage = 'Đăng ký tài khoản và gửi lại email xác minh tạm thời chưa khả dụng. Tài khoản đã có vẫn có thể đăng nhập.';
 
 
     // ======================================================
@@ -82,6 +84,43 @@
 
     function getApiEndpoint(path) {
         return window.GocDeskApi.url(path);
+    }
+
+    function applyRegistrationAvailability(enabled) {
+        // A rejected write is authoritative even if an older config request finishes later.
+        if (registrationEnabled === false && enabled) return;
+        registrationEnabled = enabled;
+        for (const id of ['register-form', 'resend-verification-form']) {
+            const form = document.getElementById(id);
+            if (!form) continue;
+            form.querySelectorAll('input, button, select, textarea').forEach((control) => {
+                control.disabled = !enabled || control.getAttribute('aria-busy') === 'true';
+            });
+        }
+        let notice = document.getElementById('registration-availability-notice');
+        if (!notice) {
+            const panel = document.querySelector('[data-auth-panel="register"]');
+            if (!panel) return;
+            notice = document.createElement('p');
+            notice.id = 'registration-availability-notice';
+            notice.className = 'form-status';
+            notice.setAttribute('role', 'status');
+            panel.prepend(notice);
+        }
+        notice.textContent = enabled ? '' : registrationUnavailableMessage;
+        notice.hidden = enabled;
+    }
+
+    async function loadRegistrationAvailability() {
+        try {
+            const response = await window.GocDeskApi.request(getAuthEndpoint('config'), { cache: 'no-store' });
+            const payload = await readApiPayload(response);
+            if (response.ok && typeof payload.data?.registrationEnabled === 'boolean') {
+                applyRegistrationAvailability(payload.data.registrationEnabled);
+            }
+        } catch {
+            // Keep the existing flow when config is unavailable; the backend guards every write.
+        }
     }
 
     function parseVietnamPhoneInput(value) {
@@ -408,6 +447,8 @@
 
             event.preventDefault();
 
+            if (registrationEnabled === false) return;
+
             const form = event.currentTarget;
 
             const phone = validateRegisterPhone();
@@ -460,6 +501,7 @@
                     }),
                 });
                 const payload = await window.GocDeskApi.json(response);
+                if (payload.error?.code === 'PUBLIC_REGISTRATION_DISABLED') applyRegistrationAvailability(false);
                 if (!response.ok) throw new Error(payload.message || 'Chưa thể đăng ký. Vui lòng kiểm tra thông tin và thử lại.');
                 setStatus(status, payload.message || 'Đăng ký thành công. Vui lòng kiểm tra email để xác minh tài khoản.', 'success');
                 const resendForm = document.getElementById('resend-verification-form');
@@ -478,12 +520,14 @@
                 setStatus(status, error.message || 'Không thể kết nối dịch vụ đăng ký. Vui lòng thử lại sau.', 'error');
             } finally {
                 setButtonLoading(submitButton, false, 'Tạo tài khoản');
+                if (registrationEnabled === false) submitButton.disabled = true;
             }
         }
     );
 
     document.getElementById('resend-verification-form')?.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (registrationEnabled === false) return;
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
         const button = form.querySelector('[type="submit"]');
@@ -497,12 +541,14 @@
                 body: JSON.stringify({ email: form.elements.email.value.trim() }),
             });
             const payload = await readApiPayload(response);
+            if (payload.error?.code === 'PUBLIC_REGISTRATION_DISABLED') applyRegistrationAvailability(false);
             if (!response.ok) throw new Error(payload.message || 'Chưa thể gửi yêu cầu. Vui lòng thử lại sau.');
             setStatus(document.getElementById('resend-verification-status'), payload.message || 'Nếu tài khoản đủ điều kiện, hướng dẫn xác minh đã được gửi.', 'success');
         } catch (error) {
             setStatus(document.getElementById('resend-verification-status'), error.message || 'Không thể kết nối dịch vụ email.', 'error');
         } finally {
             setButtonLoading(button, false, 'Gửi lại email');
+            if (registrationEnabled === false) button.disabled = true;
         }
     });
 
@@ -1313,5 +1359,6 @@
 
     const authRoute = window.location.hash.slice(1);
     if (['admin', 'login', 'register'].includes(authRoute)) showAuthPanel(authRoute);
+    loadRegistrationAvailability();
     initializeMemberSession();
 })();

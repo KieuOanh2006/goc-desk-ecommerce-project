@@ -170,13 +170,16 @@ trang và tài nguyên công khai, không serve toàn bộ repository. Cấu hì
 `CLIENT_ORIGIN` theo domain HTTPS và khai báo các biến `DB_*` trong Railway.
 Không mở MySQL public nếu không cần thao tác quản trị có kiểm soát.
 
-Khi nối repository trên Railway, đặt **Root Directory** của Web service là
-`/backend`; để lệnh cài mặc định chạy `npm ci`, đặt **Pre-deploy Command** là
-`npm run db:migrate` và **Start Command** là `npm start`. Tạo service MySQL
-riêng, giữ ở private network, rồi tham chiếu các biến Railway MySQL tương ứng
-vào `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` và `DB_PASSWORD` của Web service.
-Migration chỉ chạy ở pre-deploy; lệnh start chỉ dựng artifact Frontend rồi
-khởi động Express. Chưa cấu hình hoặc triển khai Railway trong bước local này.
+Railway cần **Root Directory ở gốc repository** vì frontend nằm ngoài backend.
+Dùng `Dockerfile.railway`, pre-deploy `node scripts/migrate-database.js` và
+giữ start mặc định của image. Build tạo artifact trước runtime; không chạy
+`npm start` để build lại trong production image. Xem cấu hình dịch vụ, volume,
+chuyển dữ liệu và nghiệm thu tại [hướng dẫn Railway](../docs/deployment.md).
+
+Đợt demo nội bộ dùng `PUBLIC_REGISTRATION_ENABLED=false`: public
+`GET /api/auth/config` chỉ trả khả năng đăng ký; đăng ký/gửi lại xác minh bị
+chặn trước khi ghi dữ liệu hoặc gửi mail. Đăng nhập nhân viên vẫn hoạt động.
+Mặc định không đặt cờ này sẽ giữ hành vi đăng ký hiện tại ở local.
 
 Ứng dụng dùng Node.js 26.13.1 và MySQL Server 8.0.46 theo yêu cầu dự án.
 Railway cung cấp phiên bản runtime và image tương ứng cần được xác minh trước
