@@ -179,6 +179,19 @@ Mỗi mục bên dưới có mã, tên, mô tả, người sử dụng, ưu tiê
 1. Gợi ý chính xác danh sách sản phẩm dựa trên ngân sách và nhu cầu khách hàng đưa ra.
 2. Đưa ra được lý do lựa chọn hợp lý và dẫn link trực tiếp đến sản phẩm hoặc thêm vào giỏ.
 
+### F13 Chat trực tiếp với nhân viên hỗ trợ
+
+*   **Mô tả:** Khách hàng đã đăng nhập có thể mở cuộc hội thoại với nhân viên hỗ trợ đơn hàng, gửi và xem tin nhắn, liên kết cuộc hội thoại với đơn hàng khi cần. Nhân viên hỗ trợ hoặc quản trị viên tiếp nhận, phản hồi và cập nhật trạng thái cuộc hội thoại.
+*   **Người sử dụng:** Khách hàng đã đăng nhập, nhân viên hỗ trợ đơn hàng và quản trị viên.
+*   **Mức độ ưu tiên:** Đã triển khai cho bản demo hiện tại.
+
+**Tiêu chí nghiệm thu:**
+1. Khách chỉ xem và gửi tin nhắn trong cuộc hội thoại thuộc tài khoản của mình; nhân viên chỉ truy cập chức năng hỗ trợ theo quyền được cấp.
+2. Tin nhắn và trạng thái cuộc hội thoại được lưu để tiếp tục sau khi đăng nhập lại.
+3. Tin nhắn của khách tạo cuộc hội thoại cần được đưa vào hàng đợi tiếp nhận; nhân viên có thể nhận xử lý, trả lời và đóng/mở lại cuộc hội thoại.
+
+Chat trực tiếp CSKH là quy trình riêng với chatbot AI F12 hiện có. Khách vãng lai có thể dùng kênh chat khách vãng lai trong phiên; kênh đó lưu tạm trên bộ nhớ ứng dụng và không thay thế lịch sử hội thoại được lưu trong MySQL cho khách đã đăng nhập.
+
 ## 5. Yêu cầu phi chức năng
 
 | Mã | Yêu cầu | Cách kiểm tra dự kiến |
