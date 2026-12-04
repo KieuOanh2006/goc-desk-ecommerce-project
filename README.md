@@ -112,6 +112,7 @@ Trách nhiệm và kế hoạch công việc chi tiết nằm trong [PROJECT_PLA
 - [Phân tích website tham khảo](docs/competitor-analysis.md)
 - [Quy trình nghiệp vụ](docs/business-workflow.md)
 - [Vai trò người dùng](docs/user-roles.md)
+- [Mô hình dữ liệu backend cho ERD và BPMN](docs/backend-data-model.md)
 - [Nhật ký sử dụng AI](docs/AI_USAGE_LOG.md)
 - [Danh mục sản phẩm](docs/PRODUCT_CATALOG.md)
 - [Rà soát danh mục sản phẩm](docs/catalog-audit.md)

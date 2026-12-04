@@ -8,7 +8,7 @@ Phiên bản đầu kết hợp luồng mua hàng trực tuyến với chatbot A
 
 ## 2. Tác nhân tham gia
 
-Khách chưa đăng nhập có thể xem, tìm kiếm và lọc sản phẩm; sử dụng chatbot AI; tạo bộ setup tạm thời; quản lý giỏ hàng và đặt hàng theo phương án mua không cần tài khoản. Khách hàng đã đăng nhập có thêm quyền quản lý hồ sơ, địa chỉ, danh sách yêu thích, lịch sử đơn, điểm tích lũy và lưu bộ setup để mở lại. Quản trị viên quản lý sản phẩm, danh mục, dữ liệu tương thích, mô hình 3D, voucher, điểm thưởng, tồn kho và trạng thái đơn hàng. Hệ thống thực hiện việc gợi ý, tính giá, kiểm tra dữ liệu, tạo đơn và gửi thông báo.
+Khách chưa đăng nhập có thể xem, tìm kiếm và lọc sản phẩm; sử dụng chatbot AI; tạo bộ setup tạm thời; quản lý giỏ hàng và đặt hàng theo phương án mua không cần tài khoản. Khách hàng đã đăng nhập có thêm quyền quản lý hồ sơ, địa chỉ, danh sách yêu thích, lịch sử đơn, điểm tích lũy, lưu bộ setup và chat CSKH có lịch sử. Nhân viên hỗ trợ đơn hàng tiếp nhận, phân công và phản hồi hội thoại; quản trị viên quản lý sản phẩm, danh mục, dữ liệu tương thích, mô hình 3D, voucher, điểm thưởng, tồn kho và trạng thái đơn hàng. Hệ thống thực hiện việc gợi ý, tính giá, kiểm tra dữ liệu, tạo đơn và gửi thông báo.
 
 ## 3. Quy trình chính
 
@@ -33,6 +33,8 @@ Khách chưa đăng nhập có thể xem, tìm kiếm và lọc sản phẩm; s�
 | Thanh toán thất bại hoặc bị hủy | Đơn không được xác nhận; giỏ hàng và bộ setup vẫn được giữ để khách thử lại. | Không ghi nhận sai kết quả thanh toán. |
 | Đơn bị hủy | Cập nhật tồn kho và hoàn điểm đã dùng theo quy tắc. Điểm của đơn hủy không được cộng. | Dữ liệu tồn kho và điểm thưởng nhất quán. |
 | Chatbot AI không phản hồi | Hiển thị thông báo lỗi; khách vẫn có thể tìm kiếm, bố trí 3D và mua hàng. | AI không làm gián đoạn luồng mua hàng. |
+| Chưa có nhân viên nhận hội thoại | Giữ hội thoại ở trạng thái mở trong hàng đợi; thông báo cho khách biết yêu cầu đang chờ. | Khách không mất nội dung đã gửi và nhân viên có thể tiếp nhận sau. |
+| Mất kết nối khi gửi tin | Báo gửi thất bại; cho phép gửi lại an toàn bằng mã chống lặp. | Không tạo tin trùng khi yêu cầu được thử lại. |
 
 ## 5. Dữ liệu và trạng thái chính
 
@@ -49,7 +51,7 @@ Khách chưa đăng nhập có thể xem, tìm kiếm và lọc sản phẩm; s�
 
 ## 6. Phạm vi phiên bản đầu và giới hạn
 
-Phiên bản đầu bao gồm danh mục và tìm kiếm sản phẩm, tài khoản khách hàng, giỏ hàng, voucher cơ bản, tích điểm, đặt hàng, thanh toán thử nghiệm, theo dõi đơn, quản trị cơ bản, công cụ bố trí 3D với một góc bàn mẫu và 8-10 mô hình sản phẩm, lưu và mua bộ setup, cùng chatbot AI gợi ý sản phẩm hoặc bộ setup.
+Phiên bản hiện tại bao gồm danh mục và tìm kiếm sản phẩm, tài khoản khách hàng, giỏ hàng, voucher cơ bản, tích điểm, đặt hàng, thanh toán thử nghiệm, theo dõi đơn, quản trị cơ bản, công cụ bố trí 3D với một góc bàn mẫu và 8-10 mô hình sản phẩm, lưu và mua bộ setup, chatbot AI gợi ý sản phẩm hoặc bộ setup, cùng chat trực tiếp CSKH cho khách đã đăng nhập. Chat khách vãng lai chỉ giữ nội dung tạm trong phiên, không phải lịch sử lưu bền vững.
 
 Tạo ảnh minh họa bằng AI là hạng mục tích hợp bổ sung, chỉ thực hiện sau khi luồng mua hàng và công cụ 3D đã được kiểm tra về kỹ thuật. Nếu được triển khai, ảnh chỉ phục vụ tham khảo phong cách, phải gắn nhãn minh họa và không được dùng để xác định giá, tồn kho hay sản phẩm trong đơn. Dựng phòng từ ảnh thật, AR, tìm kiếm bằng ảnh và flash sale nâng cao được phát triển sau.
 
@@ -69,6 +71,7 @@ Tạo ảnh minh họa bằng AI là hạng mục tích hợp bổ sung, chỉ t
 | F10 | Thiết kế góc 3D | Bố trí sản phẩm trong góc bàn mẫu. |
 | F11 | Lưu và mua bộ setup | Lưu bố cục, tính tổng giá và chuyển sản phẩm vào giỏ. |
 | F12 | Chatbot AI gợi ý | Gợi ý sản phẩm hoặc bộ setup theo nhu cầu, ngân sách và phong cách. |
+| F13 | Chat trực tiếp CSKH | Khách đã đăng nhập trao đổi với nhân viên; cuộc hội thoại và tin nhắn được lưu trong database. |
 
 ## 8. Quy tắc nghiệp vụ quan trọng
 

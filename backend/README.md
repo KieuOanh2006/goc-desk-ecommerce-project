@@ -77,8 +77,10 @@ thêm lịch sử tương tác khách và luồng CSKH; `006_support_request_con
 lưu đồng ý bảo mật, mã yêu cầu và phân công bảo hành; `007_order_confirmation_email_outbox.sql`
 lưu hàng đợi email xác nhận đơn sau khi giao dịch tạo đơn đã commit; `008_product_stock_history.sql`
 lưu lịch sử điều chỉnh tồn kho; `009_verified_product_reviews.sql` xác minh đánh giá theo dòng hàng đã giao
-và thêm ledger thưởng điểm review. Lệnh từ chối database đã có bảng nhưng chưa có lịch sử migration. Không
-chạy lại `database/schema.sql` trên database đang có dữ liệu. Nếu migration
+và thêm ledger thưởng điểm review. Lệnh từ chối database đã có bảng nhưng chưa có lịch sử migration. Baseline
+`database/schema.sql` có 40 bảng; schema sau migrations có 46 bảng nghiệp vụ cộng
+bảng kỹ thuật `schema_migrations`. Xem [mô hình dữ liệu backend](../docs/backend-data-model.md)
+để vẽ ERD/BPMN theo hiện trạng. Không chạy lại `database/schema.sql` trên database đang có dữ liệu. Nếu migration
 baseline bị lỗi giữa chừng, dừng triển khai và kiểm tra trạng thái database;
 không xóa hoặc khởi tạo lại dữ liệu hiện có để thử lại.
 
