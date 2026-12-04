@@ -1,0 +1,100 @@
+name: Local acceptance checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - feature/frontend-backend-railway
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.0.46
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: goc_desk_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent -h 127.0.0.1 -uroot -pci-root-password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      CLIENT_ORIGIN: http://127.0.0.1:5500
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_NAME: goc_desk_ci
+      DB_USER: root
+      DB_PASSWORD: ci-root-password
+      DB_CONNECTION_LIMIT: "5"
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: backend/.node-version
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: find backend/src backend/test js tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+
+      - name: Apply migrations to clean MySQL
+        working-directory: backend
+        run: npm run db:migrate
+
+      - name: Run backend tests
+        working-directory: backend
+        run: npm test
+
+      - name: Run frontend tests
+        run: node --test tests/*.test.mjs
+
+      - name: Build public frontend artifact
+        working-directory: backend
+        run: npm run build:frontend
+
+      - name: Build isolated runtime image
+        run: docker build --file Dockerfile.local --tag gocdesk-local-check .
+
+      - name: Check runtime image health and file boundary
+        shell: bash
+        run: |
+          docker run --detach --rm --name gocdesk-local-check \
+            --publish 127.0.0.1:3000:3000 \
+            --env DB_HOST=127.0.0.1 \
+            --env DB_PORT=3306 \
+            --env DB_NAME=goc_desk_ci \
+            --env DB_USER=root \
+            --env DB_PASSWORD=ci-root-password \
+            gocdesk-local-check
+          trap 'docker stop gocdesk-local-check >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/health > /tmp/gocdesk-health.json; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q '"status":"ok"' /tmp/gocdesk-health.json
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/backend/README.md)" = "404"
