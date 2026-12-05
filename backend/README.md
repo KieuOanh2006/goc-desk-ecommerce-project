@@ -124,7 +124,7 @@ bảng kỹ thuật `schema_migrations`. Xem [mô hình dữ liệu backend](../
 baseline bị lỗi giữa chừng, dừng triển khai và kiểm tra trạng thái database;
 không xóa hoặc khởi tạo lại dữ liệu hiện có để thử lại.
 
-`010_support_message_cursor_index.sql` thêm index phân trang chat; `011_vnpay_sandbox_payments.sql` lưu trạng thái và mã đối soát VNPAY; `012_membership_tier_description.sql` bổ sung mô tả hạng hội viên. Các migration có thể chạy tiếp an toàn nếu DDL dừng giữa chừng.
+`010_support_message_cursor_index.sql` thêm index phân trang chat; `011_vnpay_sandbox_payments.sql` lưu trạng thái và mã đối soát VNPAY; `012_membership_tier_description.sql` bổ sung mô tả hạng hội viên; `013_optional_shipping_district.sql` cho phép địa chỉ và snapshot đơn hàng không có quận/huyện, vẫn giữ dữ liệu cũ. Các migration có thể chạy tiếp an toàn nếu DDL dừng giữa chừng.
 
 Ảnh admin tải lên được chuẩn hóa WebP; mặc định lưu trong `backend/data/uploads`.
 Khi chạy Railway, mount volume tại `/data` và đặt `UPLOAD_DIR=/data/uploads` để
@@ -443,7 +443,7 @@ API dữ liệu Studio 3D gồm `/api/studio/rooms`, `/api/studio/furniture-asse
 
 ## 9. Luồng giỏ hàng, đơn COD, Studio và hỗ trợ
 
-Member dùng `/api/cart` để đọc/cập nhật giỏ MySQL. Khi đăng nhập, Frontend gửi giỏ Guest qua `/api/cart/merge` và chỉ xóa localStorage sau khi API xác nhận thành công. Checkout yêu cầu Member, chọn khu vực giao hàng Admin đã cấu hình, gọi `POST /api/orders/quote` để xác nhận giá hiện tại, voucher, điểm và phí giao hàng; `POST /api/orders` tính lại trong transaction rồi tạo đơn COD, snapshot giá/SKU/màu/địa chỉ, trừ kho/điểm và xóa giỏ.
+Member dùng `/api/cart` để đọc/cập nhật giỏ MySQL. Khi đăng nhập, Frontend gửi giỏ Guest qua `/api/cart/merge` và chỉ xóa localStorage sau khi API xác nhận thành công. Checkout yêu cầu Member, nhập địa chỉ chi tiết, phường/xã (tùy chọn) và tỉnh/thành, chọn khu vực giao hàng Admin đã cấu hình, gọi `POST /api/orders/quote` để xác nhận giá hiện tại, voucher, điểm và phí giao hàng; `POST /api/orders` tính lại trong transaction rồi tạo đơn COD, snapshot giá/SKU/màu/địa chỉ, trừ kho/điểm và xóa giỏ. Quận/huyện là trường tùy chọn để tương thích dữ liệu/ứng dụng cũ; giao diện hiện tại không yêu cầu trường này.
 
 Member chỉ đọc/hủy đơn của chính mình qua `/api/orders`. Admin và `order_support_staff` đọc `/api/admin/orders` và chuyển trạng thái theo thứ tự `pending_confirmation → confirmed → preparing → shipped → delivered`; có thể hủy trước khi giao. Hủy trong transaction hoàn kho, điểm và voucher đúng một lần. Giao thành công ghi điểm một lần; các quy tắc lấy từ `loyalty_rules`.
 

@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { createOrdersModel, shippingRateMatchesAddress } = require('../src/modules/orders/orders.model');
 const { createOrdersService } = require('../src/modules/orders/orders.service');
+const { createOrderSchema } = require('../src/modules/orders/orders.schemas');
 
 test('shipping destination matching normalizes equivalent Vietnamese administrative prefixes', () => {
   assert.equal(shippingRateMatchesAddress(
@@ -103,6 +104,27 @@ test('valid destination and confirmation outbox are committed in the same order 
     < harness.statements.findIndex(({ sql }) => sql?.includes('INSERT INTO order_confirmation_email_outbox')));
   assert.equal(harness.statements.some(({ event }) => event === 'commit'), true);
   assert.equal(harness.statements.some(({ event }) => event === 'rollback'), false);
+});
+
+test('checkout accepts an address without district and stores a null order snapshot', async () => {
+  const harness = makeCheckoutHarness();
+  const quote = await harness.quote();
+  const input = harness.createInput(quote.quoteId);
+  delete input.address.district;
+
+  const parsed = createOrderSchema.safeParse(input);
+  assert.equal(parsed.success, true);
+  assert.equal(shippingRateMatchesAddress(
+    { region_code: 'HCM', region_name: 'Thành phố Hồ Chí Minh' },
+    parsed.data.address,
+  ), true);
+
+  const order = await harness.model.createOrder('5', parsed.data);
+  const insert = harness.statements.find(({ sql }) => sql?.includes('INSERT INTO orders'));
+
+  assert.equal(order.id, '100');
+  assert.equal(insert.params[14], null);
+  assert.equal(harness.statements.some(({ event }) => event === 'commit'), true);
 });
 
 test('confirmation outbox insert failure rolls back the order transaction', async () => {

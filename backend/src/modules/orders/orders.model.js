@@ -660,7 +660,7 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
         [
           userId, input.quoteId, input.idempotencyKey, orderRequestHash(input), data.shippingRate.id, orderNumber,
           orderStatus, paymentMethod, paymentStatus, address.recipientName, data.user.email, address.phone, address.addressLine, address.ward || null,
-          address.district, address.province, minorToMoney(data.subtotalMinor),
+          address.district ?? null, address.province, minorToMoney(data.subtotalMinor),
           minorToMoney(data.voucherDiscountMinor), minorToMoney(data.pointsDiscountMinor),
           data.pointsToRedeem.toString(), minorToMoney(data.shippingMinor), minorToMoney(data.totalMinor),
           input.customerNote || null, data.spendPerPoint, data.discountPerPoint, data.redemptionCapPercent,

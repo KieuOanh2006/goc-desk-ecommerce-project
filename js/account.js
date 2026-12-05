@@ -892,7 +892,7 @@
             const form = event.currentTarget;
             if (!form.reportValidity()) return;
             const addressId = form.dataset.addressId;
-            const address = { recipientName: document.getElementById('address-recipient').value.trim(), phone: document.getElementById('address-phone').value.trim(), addressLine: document.getElementById('address-detail').value.trim(), ward: document.getElementById('address-ward').value.trim() || null, district: document.getElementById('address-district').value.trim(), province: document.getElementById('address-province').value.trim(), isDefault: document.getElementById('address-default').checked };
+            const address = { recipientName: document.getElementById('address-recipient').value.trim(), phone: document.getElementById('address-phone').value.trim(), addressLine: document.getElementById('address-detail').value.trim(), ward: document.getElementById('address-ward').value.trim() || null, province: document.getElementById('address-province').value.trim(), isDefault: document.getElementById('address-default').checked };
             const button = form.querySelector('[type="submit"]');
             setButtonLoading(button, true, addressId ? 'Cập nhật địa chỉ' : 'Lưu địa chỉ');
             try {
@@ -917,14 +917,13 @@
         for (const item of payload.data?.addresses || []) {
             const card = document.createElement('article');
             const text = document.createElement('p');
-            text.textContent = `${item.recipientName} · ${item.phone} · ${item.addressLine}, ${[item.ward, item.district, item.province].filter(Boolean).join(', ')}${item.isDefault ? ' · Mặc định' : ''}`;
+            text.textContent = `${item.recipientName} · ${item.phone} · ${item.addressLine}, ${[item.ward, item.province].filter(Boolean).join(', ')}${item.isDefault ? ' · Mặc định' : ''}`;
             const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Sửa';
             edit.addEventListener('click', () => {
                 document.getElementById('address-recipient').value = item.recipientName;
                 document.getElementById('address-phone').value = item.phone;
                 document.getElementById('address-detail').value = item.addressLine;
                 document.getElementById('address-ward').value = item.ward || '';
-                document.getElementById('address-district').value = item.district;
                 document.getElementById('address-province').value = item.province;
                 document.getElementById('address-default').checked = item.isDefault;
                 document.getElementById('address-form').dataset.addressId = item.id;

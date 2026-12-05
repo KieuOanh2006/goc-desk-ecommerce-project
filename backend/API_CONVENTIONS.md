@@ -268,6 +268,8 @@ Giá do database cung cấp; API từ chối sản phẩm/biến thể ẩn ho�
 
 Thứ tự trạng thái: `pending_confirmation → confirmed → preparing → shipped → delivered`; hủy được phép trước `delivered`. Đơn COD chưa có callback cổng thanh toán. Khi hủy, API hoàn kho, điểm đã dùng và lượt voucher trong cùng transaction; khi giao thành công, API cộng điểm một lần. Điểm tích lũy dùng tiền hàng sau voucher, làm tròn xuống theo `order_earn_rate`; điểm dùng bị giới hạn theo `redemption_cap` và `point_discount_value`.
 
+Địa chỉ tạo/sửa và địa chỉ checkout yêu cầu người nhận, số điện thoại, địa chỉ chi tiết và tỉnh/thành; phường/xã là tùy chọn. Trường `district` được chấp nhận nếu client cũ gửi lên nhưng không bắt buộc. Snapshot đơn lưu `shipping_district` là `NULL` với checkout mới không có trường này; các giá trị lịch sử được giữ nguyên.
+
 Admin cấu hình phí, voucher và phần thưởng tại `/api/admin/commerce/shipping-rates`, `/api/admin/commerce/vouchers`, `/api/admin/commerce/rewards`. Phần trăm voucher tối đa 100%; checkout bỏ qua voucher hết hạn, bị ẩn, không đủ điều kiện hoặc không thuộc tài khoản.
 
 ### Bộ setup Studio của Member

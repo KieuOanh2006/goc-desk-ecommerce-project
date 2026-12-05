@@ -99,7 +99,7 @@ function createUserModel(pool = defaultPool) {
           (user_id, recipient_name, phone, address_line, ward, district, province, is_default)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [userId, address.recipientName, address.phone, address.addressLine, address.ward || null,
-          address.district, address.province, address.isDefault],
+          address.district ?? null, address.province, address.isDefault],
       );
       const [rows] = await connection.execute(
         `SELECT id, recipient_name, phone, address_line, ward, district, province,
@@ -122,9 +122,9 @@ function createUserModel(pool = defaultPool) {
       }
       await connection.execute(
         `UPDATE user_addresses SET recipient_name = ?, phone = ?, address_line = ?, ward = ?,
-           district = ?, province = ?, is_default = ? WHERE id = ? AND user_id = ?`,
+           district = COALESCE(?, district), province = ?, is_default = ? WHERE id = ? AND user_id = ?`,
         [address.recipientName, address.phone, address.addressLine, address.ward || null,
-          address.district, address.province, address.isDefault, addressId, userId],
+          address.district ?? null, address.province, address.isDefault, addressId, userId],
       );
       const [rows] = await connection.execute(
         `SELECT id, recipient_name, phone, address_line, ward, district, province,

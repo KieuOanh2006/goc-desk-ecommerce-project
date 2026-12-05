@@ -22,6 +22,8 @@ Schema đang chạy được tạo tuần tự từ `backend/migrations/001_*.sq
 
 Sáu bảng được thêm so với baseline 40 bảng là `support_conversations`, `support_messages`, `checkout_quotes`, `customer_favorites`, `order_confirmation_email_outbox` và `product_stock_movements`. Một số migration còn bổ sung cột, chỉ mục và khóa ngoại trên bảng có sẵn; vì vậy không thể đánh giá tính tương thích chỉ bằng số bảng.
 
+Migration `013_optional_shipping_district.sql` cho phép `user_addresses.district` và `orders.shipping_district` nhận `NULL`. Giao diện hiện tại không thu thập quận/huyện; API vẫn đọc và chấp nhận giá trị cũ để giữ tương thích, còn dữ liệu snapshot lịch sử không bị xóa.
+
 ## Chat CSKH trong BPMN
 
 Chatbot AI F12 là luồng tư vấn sản phẩm. Chat nhân viên CSKH là luồng riêng, đã được triển khai cho khách đăng nhập:

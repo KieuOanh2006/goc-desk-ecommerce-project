@@ -116,7 +116,6 @@
       form.elements.phone.value = selected.phone;
       form.elements.addressLine.value = selected.addressLine;
       form.elements.ward.value = selected.ward || '';
-      form.elements.district.value = selected.district;
       form.elements.province.value = selected.province;
       invalidateQuote();
     });
@@ -249,7 +248,6 @@
       phone: String(data.get('phone')).trim(),
       addressLine: String(data.get('addressLine')).trim(),
       ward: String(data.get('ward') || '').trim() || null,
-      district: String(data.get('district')).trim(),
       province: String(data.get('province')).trim(),
     };
     const customerNote = String(data.get('customerNote') || '').trim();

@@ -19,7 +19,7 @@ const addressSchema = z.object({
   phone: phoneSchema,
   addressLine: z.string().trim().min(1).max(300),
   ward: z.string().trim().max(100).nullable().optional(),
-  district: z.string().trim().min(1).max(100),
+  district: z.string().trim().min(1).max(100).nullable().optional(),
   province: z.string().trim().min(1).max(100),
   isDefault: z.boolean().default(false),
 }).strict();

@@ -64,8 +64,8 @@ test('migration versions must be consecutive and non-empty', () => {
 
 test('project migrations preserve numbered schema history and include the approved commerce and support rules', () => {
   const projectMigrations = getMigrations();
-  assert.deepEqual(projectMigrations.map((migration) => migration.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-  assert.equal(new Set(projectMigrations.map((migration) => migration.checksum)).size, 12);
+  assert.deepEqual(projectMigrations.map((migration) => migration.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  assert.equal(new Set(projectMigrations.map((migration) => migration.checksum)).size, 13);
   assert.match(projectMigrations[1].sql, /order_earn_rate_snapshot BIGINT UNSIGNED NOT NULL DEFAULT 10000/);
   assert.match(projectMigrations[1].sql, /INSERT IGNORE INTO loyalty_rules/);
   assert.match(projectMigrations[2].sql, /CREATE TABLE support_conversations/);
@@ -91,6 +91,8 @@ test('project migrations preserve numbered schema history and include the approv
   assert.match(projectMigrations[10].sql, /merchant_reference/);
   assert.match(projectMigrations[11].sql, /membership_tiers/);
   assert.match(projectMigrations[11].sql, /description VARCHAR\(500\)/);
+  assert.match(projectMigrations[12].sql, /ALTER TABLE user_addresses[\s\S]*MODIFY COLUMN district VARCHAR\(100\) NULL/);
+  assert.match(projectMigrations[12].sql, /ALTER TABLE orders[\s\S]*MODIFY COLUMN shipping_district VARCHAR\(100\) NULL/);
 });
 
 test('migration runner applies migrations once and reports the current version', async () => {
