@@ -23,18 +23,38 @@ function createDashboardModel(database = pool) {
        ORDER BY units_sold DESC, gross_item_sales DESC, product_name ASC LIMIT 10`, [from, to],
     );
     const [dailyRows] = await database.execute(
-      `SELECT DATE(placed_at) AS date,
+      `SELECT DATE_FORMAT(placed_at, '%Y-%m-%d') AS date,
         SUM(CASE WHEN order_status = 'delivered' THEN total_amount ELSE 0 END) AS completed_revenue,
         COUNT(*) AS order_count,
         SUM(CASE WHEN order_status IN ('pending_confirmation', 'confirmed', 'preparing', 'shipped') THEN 1 ELSE 0 END) AS active_count
        FROM orders WHERE placed_at >= ? AND placed_at < DATE_ADD(?, INTERVAL 1 DAY)
-       GROUP BY DATE(placed_at) ORDER BY DATE(placed_at) ASC`, [from, to],
+       GROUP BY DATE_FORMAT(placed_at, '%Y-%m-%d') ORDER BY date ASC`, [from, to],
     );
     const [activeRows] = await database.execute(
       `SELECT CAST(id AS CHAR) AS id, order_number AS orderNumber, order_status AS status,
         customer_name AS customerName, total_amount AS totalAmount, placed_at AS placedAt
        FROM orders WHERE order_status IN ('pending_confirmation', 'confirmed', 'preparing', 'shipped')
        ORDER BY placed_at DESC, id DESC LIMIT 10`,
+    );
+    const [viewRows] = await database.execute(
+      `SELECT DATE_FORMAT(viewed_at, '%Y-%m-%d') AS date, COUNT(*) AS views
+       FROM product_views WHERE viewed_at >= ? AND viewed_at < DATE_ADD(?, INTERVAL 1 DAY)
+       GROUP BY DATE_FORMAT(viewed_at, '%Y-%m-%d') ORDER BY date ASC`, [from, to],
+    );
+    const [conversionRows] = await database.execute(
+      `SELECT COUNT(DISTINCT pv.user_id) AS viewers,
+        COUNT(DISTINCT CASE WHEN EXISTS (
+          SELECT 1 FROM orders o WHERE o.user_id = pv.user_id
+            AND o.placed_at >= pv.viewed_at AND o.placed_at < DATE_ADD(?, INTERVAL 1 DAY)
+            AND o.order_status <> 'cancelled'
+        ) THEN pv.user_id END) AS converted_customers
+       FROM product_views pv WHERE pv.viewed_at >= ? AND pv.viewed_at < DATE_ADD(?, INTERVAL 1 DAY)`,
+      [to, from, to],
+    );
+    const [warrantyRows] = await database.execute(
+      `SELECT status, COUNT(*) AS request_count FROM support_requests
+       WHERE category = 'warranty' AND created_at >= ? AND created_at < DATE_ADD(?, INTERVAL 1 DAY)
+       GROUP BY status ORDER BY status`, [from, to],
     );
     const orders = ordersRows[0] || {};
     const customers = customersRows[0] || {};
@@ -48,6 +68,14 @@ function createDashboardModel(database = pool) {
         activeOrders: Number(orders.active_count || 0),
         activeCustomers: Number(customers.customer_total || 0),
         newCustomers: Number(customers.customer_new || 0),
+      },
+      reports: {
+        traffic: {
+          daily: viewRows.map((row) => ({ date: row.date, views: Number(row.views || 0) })),
+          viewers: Number(conversionRows[0]?.viewers || 0),
+          convertedCustomers: Number(conversionRows[0]?.converted_customers || 0),
+        },
+        warranty: warrantyRows.map((row) => ({ status: row.status, count: Number(row.request_count || 0) })),
       },
       bestSellers: bestSellerRows.map((row) => ({
         productId: row.product_id == null ? null : String(row.product_id), productName: row.product_name,
