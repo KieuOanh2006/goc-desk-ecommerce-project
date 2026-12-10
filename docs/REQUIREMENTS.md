@@ -49,9 +49,11 @@ Các chức năng này được cân nhắc cho giai đoạn sau theo thời gia
 
 | Vai trò | Nhiệm vụ chính | Quyền hạn và giới hạn |
 | --- | --- | --- |
-| Khách chưa đăng nhập | Tìm hiểu sản phẩm, thử bố trí góc làm việc và mua hàng. | Xem, tìm kiếm, lọc sản phẩm; quản lý giỏ hàng và bộ setup tạm thời; đặt hàng không cần tài khoản theo phương án đề xuất; tra cứu đơn bằng mã đơn và số điện thoại. Không được vào trang quản trị hoặc lưu thiết kế dài hạn vào tài khoản. |
-| Khách hàng đã đăng nhập | Mua hàng, quản lý thông tin cá nhân và lưu bộ setup. | Có các quyền mua sắm của khách chưa đăng nhập; quản lý hồ sơ, địa chỉ, yêu thích, sản phẩm đã xem; xem lịch sử mua hàng; lưu và mở lại thiết kế của mình; yêu cầu tạo ảnh AI trong hạn mức nếu chức năng được triển khai. |
-| Quản trị viên | Quản lý dữ liệu và hoạt động của cửa hàng. | Quản lý sản phẩm, danh mục, giá, tồn kho, người dùng, voucher, khuyến mãi, đơn hàng và tài nguyên thiết kế; xem Dashboard. Các thao tác phải được kiểm tra quyền ở máy chủ; không được xem mật khẩu gốc của khách hàng. |
+| Quản trị viên (`admin`) | Quản lý toàn bộ hệ thống. | Tạo và khóa tài khoản nhân viên, phân vai trò, cấu hình voucher và quy tắc tích điểm, xem báo cáo doanh thu và truy cập các nghiệp vụ được giao. |
+| Nhân viên sản phẩm & nội dung (`product_content_staff`) | Quản lý catalog, Studio 3D và nội dung website. | Thêm, sửa, ẩn sản phẩm và danh mục; cập nhật giá, màu, tồn kho, ảnh và mô hình 3D; quản lý phòng mẫu, bài viết, video, banner và chính sách. |
+| Nhân viên đơn hàng & CSKH (`order_support_staff`) | Xử lý đơn và chăm sóc khách hàng. | Xử lý đơn, cập nhật trạng thái giao hàng, xem thanh toán, tra cứu khách, tiếp nhận bảo hành, phản hồi hỗ trợ và duyệt đánh giá. |
+| Khách hàng đã đăng nhập (`member`) | Mua hàng và quản lý dữ liệu cá nhân. | Quản lý hồ sơ, địa chỉ, giỏ hàng MySQL, setup đã lưu, lịch sử đơn, điểm thưởng, đánh giá và yêu cầu hỗ trợ. |
+| Khách vãng lai (Guest) | Trải nghiệm website và lưu dữ liệu tạm trên thiết bị. | Xem và tìm sản phẩm, giỏ hàng LocalStorage, Studio 3D, bài viết, video và chính sách; gửi hỗ trợ theo phiên; không đặt hàng hoặc đánh giá. |
 
 Tất cả quyền riêng tư và quyền quản trị phải được kiểm tra ở máy chủ. Khách hàng chỉ thao tác dữ liệu của mình và không tự thay đổi giá, tồn kho, quyền tài khoản hoặc trạng thái thanh toán. Chưa tách thêm nhân viên kho hay nhân viên chăm sóc khách hàng trong phiên bản đầu.
 
@@ -191,6 +193,57 @@ Mỗi mục bên dưới có mã, tên, mô tả, người sử dụng, ưu tiê
 3. Tin nhắn của khách tạo cuộc hội thoại cần được đưa vào hàng đợi tiếp nhận; nhân viên có thể nhận xử lý, trả lời và đóng/mở lại cuộc hội thoại.
 
 Chat trực tiếp CSKH là quy trình riêng với chatbot AI F12 hiện có. Khách vãng lai có thể dùng kênh chat khách vãng lai trong phiên; kênh đó lưu tạm trên bộ nhớ ứng dụng và không thay thế lịch sử hội thoại được lưu trong MySQL cho khách đã đăng nhập.
+
+### 2.3. Đặc tả yêu cầu chi tiết
+
+#### 2.3.1. Yêu cầu chức năng
+
+Website Góc Desk có ba nhóm đối tượng chính: Khách vãng lai (Guest), thành viên đã đăng nhập (Member) và nhóm người dùng quản trị gồm Quản trị viên (Admin), nhân viên sản phẩm & nội dung và nhân viên đơn hàng & chăm sóc khách hàng.
+
+| Mã | Chức năng | Đối tượng sử dụng | Nội dung yêu cầu và kết quả mong đợi |
+|---|---|---|---|
+| CN01 | Hiển thị thông tin và điều hướng | Guest, Member | Hiển thị thương hiệu, banner, danh mục và sản phẩm nổi bật; khi chọn menu, biểu tượng hoặc liên kết, hệ thống mở đúng trang hoặc khu vực tương ứng. |
+| CN02 | Tìm kiếm sản phẩm | Guest, Member | Nhập từ khóa, hiển thị sản phẩm phù hợp và số lượng kết quả; không có kết quả thì thông báo rõ và cho phép thay đổi từ khóa. |
+| CN03 | Lọc và sắp xếp sản phẩm | Guest, Member | Kết hợp lọc theo danh mục, khoảng giá, thương hiệu, màu sắc và nhu cầu; sắp xếp giá tăng dần, giá giảm dần hoặc tên A-Z; cập nhật danh sách và số kết quả khi đổi hoặc xóa lọc. |
+| CN04 | Xem chi tiết và chọn biến thể | Guest, Member | Hiển thị tên, hình ảnh, giá, thông số và thông tin sử dụng; chọn màu cập nhật tên màu, giá, tồn kho và ảnh riêng nếu có; cho phép chọn số lượng và xem sản phẩm liên quan. |
+| CN05 | Gửi đánh giá sản phẩm | Member | Chấm 1-5 sao, viết nhận xét, tối đa một đánh giá cho mỗi tài khoản trên mỗi sản phẩm; đánh giá được lưu chờ duyệt và chỉ công khai sau khi duyệt. |
+| CN06 | Thêm sản phẩm vào giỏ | Guest, Member | Chọn biến thể màu và số lượng; cộng số lượng khi thêm lại cùng biến thể, thêm dòng riêng cho biến thể khác; mỗi dòng từ 1-99 sản phẩm và biểu tượng giỏ cập nhật. |
+| CN07 | Cập nhật và tính tiền giỏ hàng | Guest, Member | Đổi số lượng trong giới hạn 1-99, xóa dòng và tiếp tục mua sắm; tính thành tiền theo giá hiện hành nhân số lượng và tổng tạm tính; giỏ trống hiển thị thông báo và liên kết đến danh mục. |
+| CN08 | Lưu và khôi phục giỏ hàng, thiết kế 3D | Guest, Member | Guest lưu giỏ hàng và thiết kế trong localStorage của cùng trình duyệt/thiết bị; Member lưu giỏ hàng trong MySQL và thiết kế theo tài khoản để mở lại trên thiết bị khác; đăng nhập gộp giỏ theo biến thể trong giới hạn 99 và chỉ xóa giỏ cục bộ sau khi lưu thành công. |
+| CN09 | Thiết kế không gian 3D | Guest, Member | Chọn một trong ba phòng mẫu, đặt sản phẩm theo màu đã chọn, di chuyển, xoay, cất món, chỉnh nội thất và màu bàn/tủ; thu phóng, đổi góc nhìn và đặt lại phòng; mỗi bản lưu gắn phòng mẫu; cùng biến thể giữ vị trí và góc xoay riêng sau khi mở lại. |
+| CN10 | Xem tin tức và nội dung tư vấn | Guest, Member | Lọc bài viết theo chủ đề, đọc bài, xem video và truy cập công cụ 3D từ bài viết liên quan. |
+| CN11 | Quản lý tài khoản và lịch sử cá nhân | Guest, Member | Guest được đăng ký, đăng nhập và khôi phục mật khẩu; Member được đăng xuất, cập nhật hồ sơ, quản lý địa chỉ, xem đơn hàng, sản phẩm đã xem, lịch sử điểm và thiết kế đã lưu; xác định tài khoản từ phiên đăng nhập. |
+| CN12 | Xem quyền lợi điểm và đổi thưởng | Guest, Member | Guest và Member xem chính sách, hạng thành viên và phần thưởng; chỉ Member xem số dư/lịch sử điểm, tích điểm từ giao dịch đủ điều kiện và đổi thưởng; ghi nhận lượt đổi, trừ điểm và cập nhật số dư. |
+| CN13 | Tra cứu và gửi yêu cầu hỗ trợ | Guest, Member | Xem chính sách bảo hành, quy trình hỗ trợ và FAQ; nhập họ tên, email, loại yêu cầu, tiêu đề, nội dung để gửi; xác nhận sau khi lưu; yêu cầu Member gắn tài khoản và có thể liên kết đơn hàng. |
+| CN14 | Áp ưu đãi, đặt hàng và thanh toán | Member | Xác nhận người nhận, địa chỉ và phương thức thanh toán; kiểm tra lại giá, tồn kho, phí giao hàng và ưu đãi; tối đa một voucher hợp lệ; tạo mã đơn duy nhất, gắn tài khoản và lưu giá/màu/số lượng tại thời điểm mua; ghi nhận thanh toán theo đơn; Guest chuyển sang đăng nhập. |
+| CN15 | Đăng ký nhận bản tin | Guest, Member | Đăng ký bằng email hợp lệ và hủy đăng ký; thông báo kết quả; quản lý trạng thái nhận tin trên một bản ghi duy nhất cho mỗi email. |
+| CN16 | Đăng nhập và phân quyền quản trị | Admin, NV sản phẩm & nội dung, NV đơn hàng & CSKH | Ba vai trò đăng nhập/đăng xuất khu vực quản trị; kiểm tra trạng thái tài khoản và quyền cho từng thao tác; hiển thị menu theo vai trò; chỉ Admin tạo tài khoản nhân viên, gán vai trò và khóa/mở khóa nhân viên. |
+| CN17 | Quản lý sản phẩm và danh mục | Admin, NV sản phẩm & nội dung | Thêm, sửa, ẩn sản phẩm/danh mục; gán thương hiệu và nhu cầu; quản lý SKU, màu, giá, thời gian khuyến mãi và tồn kho; cập nhật thông số, ảnh chung và ảnh biến thể; phản ánh thay đổi trên trang liên quan. |
+| CN18 | Quản lý đơn hàng | Admin, NV đơn hàng & CSKH | Tìm kiếm, lọc, xem chi tiết đơn và thanh toán; khi xử lý, giao hoặc hủy đơn, ghi trạng thái cũ/mới, thời điểm và người thực hiện; chỉ cập nhật thanh toán trực tuyến sau khi xác thực phản hồi cổng thanh toán. |
+| CN19 | Quản lý khách hàng | Admin, NV đơn hàng & CSKH | Tra cứu hồ sơ, đơn hàng và lịch sử giao dịch cần hỗ trợ; chỉ Admin khóa/mở khóa tài khoản khách hàng; lịch sử đơn vẫn tra cứu sau khi khóa tài khoản. |
+| CN20 | Quản lý nội dung website | Admin, NV sản phẩm & nội dung | Quản lý bài viết/video theo chủ đề và banner/chính sách/FAQ theo mã nội dung; thêm, sửa, ẩn và xuất bản; trang công khai chỉ hiển thị nội dung đã xuất bản. |
+| CN21 | Kiểm duyệt đánh giá và xử lý hỗ trợ | Admin, NV đơn hàng & CSKH | Duyệt, từ chối và phản hồi đánh giá Member; phân loại, phản hồi và cập nhật trạng thái yêu cầu hỗ trợ/bảo hành của Guest/Member; ghi tài khoản phản hồi và thời điểm. |
+| CN22 | Quản lý ưu đãi và thành viên | Admin | Cấu hình mã giảm giá, thời hạn, giá trị đơn tối thiểu, giới hạn lượt dùng và phạm vi cấp mã; quản lý hạng thành viên, quy tắc điểm và phần thưởng; tra cứu lượt dùng voucher và lịch sử tích/đổi điểm. |
+| CN23 | Quản lý tài nguyên 3D | Admin, NV sản phẩm & nội dung | Quản lý phòng mẫu, nội thất và bố trí nội thất mặc định; mỗi sản phẩm tối đa một mô hình 3D kèm kích thước/bề mặt đặt; khi đưa vào thiết kế, lấy màu theo biến thể đã chọn. |
+| CN24 | Quản lý đăng ký bản tin | Admin | Tra cứu email, trạng thái và thời điểm đăng ký/hủy đăng ký; danh sách gửi chỉ chọn email còn đăng ký. |
+| CN25 | Xem báo cáo thống kê | Admin | Chọn khoảng thời gian xem số đơn, doanh thu các đơn đủ điều kiện, số sản phẩm bán ra và số khách mua; tổng số lượng từ dòng hàng; doanh thu mỗi đơn chỉ tính một lần dù có nhiều giao dịch thanh toán. |
+
+#### 2.3.2. Yêu cầu phi chức năng
+
+| Mã | Tiêu chí | Nội dung yêu cầu |
+|---|---|---|
+| PCN01 | Tính dễ sử dụng | Dễ nhận biết thông tin sản phẩm, giá và thao tác chính; thông báo kết quả/lỗi rõ ràng; chỉ dẫn bước tiếp theo. |
+| PCN02 | Nhất quán giao diện | Đồng nhất nhận diện thương hiệu, thanh điều hướng, cách hiển thị giá, trường nhập liệu và nút thao tác. |
+| PCN03 | Thích ứng màn hình | Hiển thị và thao tác được trên máy tính, máy tính bảng và điện thoại; không che khuất chức năng chính hoặc phát sinh cuộn ngang toàn trang. |
+| PCN04 | Tương thích trình duyệt | Luồng chính hoạt động trên Chrome, Edge, Firefox và Safari; phần 3D thông báo phù hợp nếu thiết bị không hỗ trợ. |
+| PCN05 | Tốc độ phản hồi | Tìm kiếm, lọc, sắp xếp và cập nhật giỏ hàng phản hồi nhanh; hình ảnh, video và tài nguyên 3D được tối ưu. |
+| PCN06 | Hiệu năng không gian 3D | Có trạng thái tải, hạn chế làm chậm nội dung còn lại và duy trì thao tác liên tục trên thiết bị hỗ trợ. |
+| PCN07 | Chính xác và nhất quán dữ liệu | Thông tin sản phẩm/số tiền nhất quán giữa các trang; dữ liệu đã lưu được khôi phục đúng trong phạm vi hỗ trợ. |
+| PCN08 | Độ tin cậy và phục hồi | Xử lý giỏ trống, dữ liệu lưu thiếu/không hợp lệ và tài nguyên tải thất bại mà không làm toàn bộ trang ngừng hoạt động. |
+| PCN09 | Bảo mật và quyền riêng tư | Sử dụng HTTPS, xử lý an toàn dữ liệu đầu vào, không lưu mật khẩu hoặc thông tin thanh toán nhạy cảm trong bộ nhớ trình duyệt; kiểm soát truy cập phía máy chủ. |
+| PCN10 | Khả năng tiếp cận | Thao tác chính hỗ trợ bàn phím, có trạng thái lấy nét, trường nhập có nhãn và ảnh mang thông tin có mô tả thay thế. |
+| PCN11 | Minh bạch thông tin | Ghi rõ giá tham khảo, màu minh họa, kích thước 3D và chức năng chưa vận hành tại vị trí liên quan. |
+| PCN12 | Khả năng bảo trì và mở rộng | Tổ chức tập trung dữ liệu sản phẩm và thành phần dùng chung để thuận tiện cập nhật và bổ sung chức năng. |
 
 ## 5. Yêu cầu phi chức năng
 

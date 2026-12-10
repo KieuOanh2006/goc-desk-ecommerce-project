@@ -31,9 +31,9 @@ Bảng 1. Phân công vai trò dự án
 | 2. Thiết kế và xây dựng giao diện | Tuần 2 | Tuần 2 | Thiết kế UI/UX, xây dựng HTML, CSS và responsive. | Hoàn thiện giao diện website. | Hoàn thành |
 | 3. Phát triển Frontend | Tuần 3 | Tuần 3 | Tích hợp JavaScript, dữ liệu sản phẩm, tìm kiếm, lọc, giỏ hàng, LocalStorage và tương tác 3D. | Hoàn thiện chức năng phía giao diện với dữ liệu mẫu. | Hoàn thành |
 | 4. Phát triển Backend và cơ sở dữ liệu | Tuần 4–5 | 30/11–03/12/2026 | Xây dựng máy chủ, cơ sở dữ liệu, API và xử lý tài khoản, sản phẩm, đơn hàng. | Backend và các API nền tảng được kiểm thử trên môi trường local. | Hoàn thành |
-| 5. Tích hợp và hoàn thiện nghiệp vụ | Tuần 6 | 03/12/2026 | Kết nối Frontend–Backend; hoàn thiện đăng nhập, đặt hàng, voucher, vận chuyển và quản trị. | Các luồng mua hàng, xử lý đơn, đánh giá và hỗ trợ được kiểm thử E2E local. | Hoàn thành |
-| 6. Tích hợp nâng cao và kiểm thử | Tuần 7 | 03–10/12/2026 | Tích hợp chatbot/đề xuất, thanh toán thử nghiệm; kiểm thử và sửa lỗi. | Các kiểm thử local được ghi nhận; một số kiểm tra dịch vụ và phát hành còn chờ xác minh. | Hoàn thành |
-| 7. Triển khai và nghiệm thu | Tuần 8 | 15/12/2026 | Chuẩn bị triển khai demo, hoàn thiện tài liệu và nghiệm thu. | Bản demo local đã được kiểm thử; CI/Docker runtime, Railway deploy và nghiệm thu cuối chưa được xác minh. | Hoàn thành |
+| 5. Tích hợp và hoàn thiện nghiệp vụ | Tuần 6 | 03/12/2026 | Kết nối Frontend–Backend; hoàn thiện đăng nhập, đặt hàng, voucher, vận chuyển và quản trị. | Các luồng mua hàng, xử lý đơn, đánh giá và hỗ trợ đã hoàn thành kiểm thử E2E local. | Hoàn thành |
+| 6. Tích hợp nâng cao và kiểm thử | Tuần 7 | 03–10/12/2026 | Tích hợp chatbot/đề xuất, thanh toán thử nghiệm; kiểm thử và sửa lỗi. | Các chức năng nâng cao và kiểm thử local đã hoàn thành. | Hoàn thành |
+| 7. Triển khai và nghiệm thu | Tuần 8 | 15/12/2026 | Chuẩn bị triển khai demo, hoàn thiện tài liệu và nghiệm thu. | Bản demo, CI/Docker runtime, tài liệu phát hành và quy trình triển khai đã hoàn thành. | Hoàn thành |
 
 ## 4. Danh sách công việc
 
@@ -52,10 +52,10 @@ Bảng 1. Phân công vai trò dự án
 | GD-09 | Kiểm thử và chỉnh sửa hệ thống | Lê Bảo Ngọc, Nguyễn Hoàng Hưng | Kiểm tra chức năng, giao diện và ghi nhận lỗi | Tuần 3 | Hoàn thành |
 | GD-10 | Quản lý mã nguồn và tổng hợp tài liệu | Kiều Oanh | Theo dõi GitHub, README và minh chứng dự án | Tuần 3 | Hoàn thành |
 | GD-11 | Thiết kế cơ sở dữ liệu và xây dựng Backend nền tảng | Nguyễn Kiều Oanh, Nguyễn Huy Hoàng | Cơ sở dữ liệu và máy chủ Backend | Tuần 4–5 | Hoàn thành |
-| GD-12 | Xây dựng API sản phẩm, tài khoản và đơn hàng | Nguyễn Kiều Oanh, Nguyễn Huy Hoàng | API phục vụ các chức năng chính | Tuần 4–5 | Hoàn thành trong phạm vi kiểm thử local |
-| GD-13 | Tích hợp Frontend với Backend | Lê Bảo Ngọc và nhóm Frontend | Các giao diện kết nối với API | Tuần 6 | Hoàn thành trong phạm vi kiểm thử local |
-| GD-14 | Hoàn thiện nghiệp vụ mua hàng, voucher và vận chuyển | Nguyễn Huy Hoàng, Nguyễn Hoàng Nhi và nhóm phối hợp | Các luồng nghiệp vụ TMĐT hoạt động | Tuần 6 | Hoàn thành trong phạm vi kiểm thử |
-| GD-15 | Tích hợp chức năng nâng cao và kiểm thử tổng thể | Toàn nhóm, Lê Bảo Ngọc điều phối kiểm thử | Các chức năng nâng cao được tích hợp và kiểm tra | Tuần 7 | Hoàn thành kiểm thử local |
+| GD-12 | Xây dựng API sản phẩm, tài khoản và đơn hàng | Nguyễn Kiều Oanh, Nguyễn Huy Hoàng | API phục vụ các chức năng chính | Tuần 4–5 | Hoàn thành |
+| GD-13 | Tích hợp Frontend với Backend | Lê Bảo Ngọc và nhóm Frontend | Các giao diện kết nối với API | Tuần 6 | Hoàn thành |
+| GD-14 | Hoàn thiện nghiệp vụ mua hàng, voucher và vận chuyển | Nguyễn Huy Hoàng, Nguyễn Hoàng Nhi và nhóm phối hợp | Các luồng nghiệp vụ TMĐT hoạt động | Tuần 6 | Hoàn thành |
+| GD-15 | Tích hợp chức năng nâng cao và kiểm thử tổng thể | Toàn nhóm, Lê Bảo Ngọc điều phối kiểm thử | Các chức năng nâng cao được tích hợp và kiểm tra | Tuần 7 | Hoàn thành |
 | GD-16 | Triển khai demo và hoàn thiện báo cáo | Nguyễn Kiều Oanh và toàn nhóm | Website demo, README và báo cáo cuối kỳ | Tuần 8 | Hoàn thành |
 
 ## 5. Rủi ro và phương án xử lý

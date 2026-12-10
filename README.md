@@ -63,8 +63,10 @@ Phiên bản đầu dự kiến hoàn thiện chức năng mua hàng và quản 
 | F09 | Dashboard cơ bản | Thống kê doanh thu đơn hoàn tất, loại trừ đơn hủy; số đơn, sản phẩm bán chạy, đơn chờ giao và số khách hàng. |
 | F10 | Thiết kế góc 3D | Một góc mẫu và 8–10 sản phẩm có mô hình; thêm, di chuyển, xoay, xóa, đổi góc nhìn và giới hạn vùng đặt. |
 | F11 | Lưu và mua bộ setup | Lưu và mở lại bố cục, xem tổng giá, kiểm tra điều kiện tương thích có dữ liệu và thêm các món đã chọn vào giỏ. |
+| F12 | Chatbot AI gợi ý | Tư vấn nhu cầu, ngân sách và phong cách; gợi ý sản phẩm hoặc bộ setup từ danh mục với giá, liên kết và lý do lựa chọn. |
+| F13 | Chat trực tiếp với nhân viên hỗ trợ | Khách đã đăng nhập trao đổi với nhân viên hỗ trợ, liên kết hội thoại với đơn hàng và lưu lịch sử trong tài khoản. |
 
-Chi tiết yêu cầu, mức độ ưu tiên, các điều kiện chờ nhóm chốt và tiêu chí nghiệm thu nằm trong [REQUIREMENTS.md](docs/REQUIREMENTS.md). Các nội dung trên mô tả chức năng dự kiến, chưa phải xác nhận đã triển khai.
+Chi tiết yêu cầu, mã chức năng CN01–CN25, yêu cầu phi chức năng PCN01–PCN12, mức độ ưu tiên và tiêu chí nghiệm thu nằm trong [REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 Giao diện phải sử dụng được trên desktop và mobile. Dữ liệu đầu vào cần được kiểm tra; khách hàng và quản trị viên được phân quyền; giá, tồn kho, voucher và thanh toán được xác minh phía máy chủ. Nhóm kiểm thử các luồng chính, dữ liệu biên và trường hợp lỗi trước khi triển khai.
 
@@ -109,7 +111,7 @@ Trách nhiệm và kế hoạch công việc chi tiết nằm trong [PROJECT_PLA
 
 - [Bảng yêu cầu chức năng](docs/REQUIREMENTS.md)
 - [Kế hoạch dự án](docs/PROJECT_PLAN.md)
-- [QUY ĐỊNH CHUNG CHO DỰ ÁN NHÓM](docs/QUYĐỊNHCHUNG.md)
+- [QUY ĐỊNH CHUNG CHO DỰ ÁN NHÓM](docs/QUY%20ĐỊNH%20CHUNG.md)
 - [Phân tích website tham khảo](docs/competitor-analysis.md)
 - [Quy trình nghiệp vụ](docs/business-workflow.md)
 - [Vai trò người dùng](docs/user-roles.md)
@@ -117,7 +119,6 @@ Trách nhiệm và kế hoạch công việc chi tiết nằm trong [PROJECT_PLA
 - [Nhật ký sử dụng AI](docs/AI_USAGE_LOG.md)
 - [Danh mục sản phẩm](docs/PRODUCT_CATALOG.md)
 - [Rà soát danh mục sản phẩm](docs/catalog-audit.md)
-- [Điều chỉnh chức năng giỏ hàng](docs/CART_REFACTOR.md)
 - [Cải tiến giao diện](docs/PAGE_REDESIGN.md)
 - [Danh sách công việc trên GitHub](https://github.com/KieuOanh2006/goc-desk-ecommerce-project/issues)
 - [Thiết kế Góc Desk trên Figma](https://www.figma.com/design/x34bQGLWlWieQekOEIU2YM/G%C3%B3c-Desk-%E2%80%94-Giao-di%E1%BB%87n-Ch%C6%B0%C6%A1ng-3?node-id=5-3&t=vQlVfbYhg6QfJIDW-1)
