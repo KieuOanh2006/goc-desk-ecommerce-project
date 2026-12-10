@@ -1,9 +1,4 @@
--- Góc Desk | MySQL 8.0.16+ | 40 bảng | Dùng cho database trống.
--- Guest lưu giỏ và bản thiết kế trong localStorage. Member lưu trong MySQL.
--- API lấy user_id từ phiên đăng nhập cho các thao tác riêng của Member.
--- Khi đăng nhập, API gộp giỏ theo biến thể và chỉ xóa giỏ cục bộ sau khi ghi thành công.
--- Design artifact for ERD/reporting; not an applied migration or production database.
--- No personal data or sample credentials are included.
+-- Góc Desk | MySQL 8.0.16+ 
 CREATE DATABASE IF NOT EXISTS goc_desk
 CHARACTER SET utf8mb4
 COLLATE utf8mb4_0900_ai_ci;
