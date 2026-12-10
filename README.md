@@ -93,15 +93,15 @@ Theo bản cập nhật Nhiệm vụ 1, tạo ảnh AI minh họa, dựng phòng
 
 ## 5. Thành viên và vai trò
 
-| Thành viên | Vai trò |
-|---|---|
-| Nguyễn Kiều Oanh | Trưởng nhóm / BA |
-| Nguyễn Hoàng Nhi | Frontend – Tài khoản và trải nghiệm mua hàng |
-| Lê Bảo Ngọc | Tích hợp chức năng và quản trị website |
-| Hoàng Huyền Nhi | UI/UX Designer |
-| Nguyễn Huy Hoàng | Backend & Database – Nghiệp vụ TMĐT |
-| Nguyễn Hoàng Hưng | Backend & Database – Dữ liệu và hệ thống |
-| Sạch Thị Phương Trinh | Frontend – Giao diện mua hàng |
+| STT | Thành viên | MSSV | Vai trò |
+|---:|---|---|---|
+| 1 | Nguyễn Kiều Oanh (Nhóm trưởng) | 31241025891 | Trưởng nhóm / BA / Backend tài khoản |
+| 2 | Nguyễn Huy Hoàng | 31241026670 | Backend – Nghiệp vụ thương mại |
+| 3 | Nguyễn Hoàng Hưng | 31241027221 | Frontend – Studio 3D và quản trị |
+| 4 | Lê Bảo Ngọc | 31241024717 | Tích hợp hệ thống / Quản trị / QA |
+| 5 | Nguyễn Hoàng Nhi | 31241026270 | Frontend – Tài khoản và mua hàng |
+| 6 | Hoàng Huyền Nhi | 31241025609 | UI/UX Designer / Nội dung và catalog |
+| 7 | Sạch Thị Phương Trinh | 31241026322 | Frontend – Giao diện cửa hàng |
 
 Trách nhiệm và kế hoạch công việc chi tiết nằm trong [PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 
@@ -109,6 +109,7 @@ Trách nhiệm và kế hoạch công việc chi tiết nằm trong [PROJECT_PLA
 
 - [Bảng yêu cầu chức năng](docs/REQUIREMENTS.md)
 - [Kế hoạch dự án](docs/PROJECT_PLAN.md)
+- [QUY ĐỊNH CHUNG CHO DỰ ÁN NHÓM](docs/QUYĐỊNHCHUNG.md)
 - [Phân tích website tham khảo](docs/competitor-analysis.md)
 - [Quy trình nghiệp vụ](docs/business-workflow.md)
 - [Vai trò người dùng](docs/user-roles.md)
