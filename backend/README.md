@@ -24,82 +24,60 @@ xây dựng hoặc tích hợp endpoint mới.
 
 ### Chạy Backend trên máy cá nhân
 
-Tạo `backend/.env` từ `backend/.env.example` và điền cấu hình MySQL của máy bạn.
-Điền biến email theo nhà cung cấp đang dùng. Mặc định local giữ SMTP. Để demo
-Gmail API, tạo project Google Cloud, bật Gmail API và cấu hình OAuth consent
-cho External audience (tài khoản Google cá nhân không có Internal audience).
-Giữ app ở Testing, thêm mailbox gửi làm test user, tạo OAuth Desktop client rồi
-đặt `EMAIL_PROVIDER=gmail_api`,
-`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_SENDER_EMAIL` và
-`MAIL_FROM=Góc Desk <sender@gmail.com>`. `MAIL_FROM` phải dùng đúng mailbox đã
-cấp quyền OAuth. Chạy `npm run gmail:authorize` để mở trang Google cấp quyền
-`gmail.send`; helper lưu refresh token vào `backend/.env` mà không in token ra
-terminal. Refresh token của app External ở Testing tự hết hạn sau 7 ngày, nên
-chỉ dùng cấu hình này cho local demo. Muốn gửi liên tục trên Railway, app phải
-được cấu hình cho đúng đối tượng để chạy In production: app External ở Testing
-hết hạn token sau 7 ngày; ngoại lệ cho đối tượng giới hạn có thể tránh bước duyệt
-đầy đủ nhưng vẫn có cảnh báo app chưa xác minh và giới hạn người cấp quyền.
-Google Cloud hiện khóa nút Publish cho tới khi có app name, support email,
-homepage và privacy policy trong Branding. Scope `gmail.send` là sensitive;
-điều kiện duyệt phụ thuộc phạm vi và cách sử dụng. Railway hostname không được
-coi là domain nhóm sở hữu. Giữ đăng ký Railway tắt đến khi xác nhận được đường
-OAuth hợp lệ, cấp token mới ngoài Testing và thử gửi thật trên Railway.
-`gcloud auth login` chỉ đăng nhập CLI quản lý Google Cloud, không thay thế lần
-cấp quyền Gmail. Resend vẫn được giữ nếu cần dùng API key và sender domain đã
-xác minh. `CLIENT_ORIGIN` phải khớp địa chỉ Frontend đang chạy. Giữ thông tin
-đăng nhập trong `.env` trên máy cá nhân. Xem [OAuth app
-states and verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview),
-[OAuth verification exceptions](https://support.google.com/cloud/answer/13464323),
-[OAuth policy requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance),
-[refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration),
-[Gmail API send guide](https://developers.google.com/workspace/gmail/api/guides/sending)
-và [Gmail API scopes](https://developers.google.com/workspace/gmail/api/auth/scopes).
+Để phục vụ buổi trình bày, mỗi thành viên chạy cả frontend và backend trên máy
+của mình. Tạo `backend/.env` từ `backend/.env.example`, dùng database riêng
+`goc_desk_demo`, rồi cấu hình MySQL và Gmail SMTP trên máy đó. Đặt
+`CLIENT_ORIGIN=http://127.0.0.1:3000` khi mở website qua máy chủ Backend. Không
+đưa `.env`, mật khẩu Gmail App Password hoặc mật khẩu database lên GitHub.
+
+Gmail SMTP cần bật xác minh hai bước và tạo App Password cho tài khoản gửi.
+Đặt `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`,
+`SMTP_SECURE=false`, `SMTP_USER` bằng Gmail gửi, `SMTP_PASSWORD` bằng App
+Password 16 ký tự và `MAIL_FROM=Góc Desk <địa-chỉ-gmail>`. Không dùng mật khẩu
+đăng nhập Gmail thông thường. Chạy `npm run email:test` để thử gửi. Khi cài
+đặt SMTP chưa xong, các tài khoản demo nhân viên vẫn đăng nhập được; đăng ký
+khách hàng mới và xác minh email cần dịch vụ gửi hoạt động.
 
 ```dotenv
 NODE_ENV=development
 PORT=3000
-CLIENT_ORIGIN=http://127.0.0.1:5500
+CLIENT_ORIGIN=http://127.0.0.1:3000
 UPLOAD_DIR=
 
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_NAME=goc_desk
+DB_NAME=goc_desk_demo
 DB_USER=root
 DB_PASSWORD=
 DB_CONNECTION_LIMIT=10
 
+EMAIL_PROVIDER=smtp
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=
 SMTP_PASSWORD=
-EMAIL_PROVIDER=gmail_api
-GMAIL_CLIENT_ID=
-GMAIL_CLIENT_SECRET=
-GMAIL_REFRESH_TOKEN=
-GMAIL_SENDER_EMAIL=
-MAIL_FROM=
+MAIL_FROM=Góc Desk <sender@gmail.com>
+BOOTSTRAP_ADMIN_PASSWORD=
+BOOTSTRAP_CONTENT_STAFF_PASSWORD=
+BOOTSTRAP_ORDER_STAFF_PASSWORD=
 ```
 
-Sau khi `gmail:authorize` hoàn tất, kiểm tra gửi thử tới mailbox của sender:
+Các mật khẩu `BOOTSTRAP_*` chỉ cần điền vào `.env` cá nhân nếu database demo
+chưa có ba tài khoản nhân viên. File `.env` nằm ngoài Git.
+
+Khởi tạo schema và dữ liệu mẫu theo [hướng dẫn chạy local](../huongdan.md).
+Từ thư mục `backend`, các lệnh chính là:
 
 ```powershell
-npm.cmd run email:test
-```
-
-Muốn gửi email test tới địa chỉ khác, chỉ rõ người nhận:
-`npm.cmd run email:test -- --to=you@example.com`. Với Resend, bắt buộc chọn
-người nhận rõ ràng bằng `--to` hoặc `EMAIL_TEST_TO`.
-
-Để chạy thử qua mạng LAN, đặt `HOST=0.0.0.0` và cập nhật `CLIENT_ORIGIN` theo
-địa chỉ Frontend truy cập từ thiết bị thử nghiệm. Sau khi cấu hình, chạy từ
-thư mục gốc của dự án.
-
-```powershell
-cd backend
 npm.cmd ci
-npm.cmd run dev
+npm.cmd run db:prepare-demo -- --confirm-database=goc_desk_demo
+npm.cmd start
 ```
+
+Muốn kiểm tra SMTP trước khi đăng ký khách mới, chạy
+`npm.cmd run email:test`; có thể chỉ định hộp thư nhận thử bằng
+`npm.cmd run email:test -- --to=you@example.com`.
 
 Để khởi tạo schema trên một database mới, chạy migration baseline một lần sau
 khi đã xác nhận `DB_NAME` trỏ đúng database trống:
@@ -118,17 +96,17 @@ lưu đồng ý bảo mật, mã yêu cầu và phân công bảo hành; `007_or
 lưu hàng đợi email xác nhận đơn sau khi giao dịch tạo đơn đã commit; `008_product_stock_history.sql`
 lưu lịch sử điều chỉnh tồn kho; `009_verified_product_reviews.sql` xác minh đánh giá theo dòng hàng đã giao
 và thêm ledger thưởng điểm review. Lệnh từ chối database đã có bảng nhưng chưa có lịch sử migration. Baseline
-`database/schema.sql` có 40 bảng; schema sau migrations có 46 bảng nghiệp vụ cộng
+`database/schema.sql` có 40 bảng; schema sau migrations có 50 bảng nghiệp vụ cộng
 bảng kỹ thuật `schema_migrations`. Xem [mô hình dữ liệu backend](../docs/backend-data-model.md)
 để vẽ ERD/BPMN theo hiện trạng. Không chạy lại `database/schema.sql` trên database đang có dữ liệu. Nếu migration
 baseline bị lỗi giữa chừng, dừng triển khai và kiểm tra trạng thái database;
 không xóa hoặc khởi tạo lại dữ liệu hiện có để thử lại.
 
-`010_support_message_cursor_index.sql` thêm index phân trang chat; `011_vnpay_sandbox_payments.sql` lưu trạng thái và mã đối soát VNPAY; `012_membership_tier_description.sql` bổ sung mô tả hạng hội viên; `013_optional_shipping_district.sql` cho phép địa chỉ và snapshot đơn hàng không có quận/huyện, vẫn giữ dữ liệu cũ. Các migration có thể chạy tiếp an toàn nếu DDL dừng giữa chừng.
+`010_support_message_cursor_index.sql` thêm index phân trang chat; `011_vnpay_sandbox_payments.sql` lưu trạng thái và mã đối soát VNPAY; `012_membership_tier_description.sql` bổ sung mô tả hạng hội viên; `013_optional_shipping_district.sql` cho phép địa chỉ và snapshot đơn hàng không có quận/huyện, vẫn giữ dữ liệu cũ; `014_product_warranties.sql` thêm Serial/IMEI và hạn bảo hành theo đơn vị sản phẩm; `015_newsletter_management.sql` thêm xác nhận nhận tin và quản trị chiến dịch email.
 
 Ảnh admin tải lên được chuẩn hóa WebP; mặc định lưu trong `backend/data/uploads`.
-Khi chạy Railway, mount volume tại `/data` và đặt `UPLOAD_DIR=/data/uploads` để
-ảnh tồn tại qua lần deploy mới.
+Mỗi máy local có kho ảnh tải lên riêng; ảnh sản phẩm mẫu nằm trong Git và dùng
+chung theo dữ liệu trong database demo.
 
 ### Dữ liệu demo QA tách biệt
 
@@ -188,61 +166,26 @@ liệu của máy cá nhân.
 Có thể build container kiểm tra từ thư mục gốc bằng
 `docker build -f Dockerfile.local -t gocdesk-local-check .`. Container cần các
 biến `DB_*` thật để chạy chức năng cần MySQL. `Dockerfile.local` chỉ phục vụ
-kiểm tra cục bộ/CI. Railway vẫn dùng Node buildpack với Root Directory
-`/backend`, Pre-deploy `npm run db:migrate` và Start `npm start` như luồng đã
-chốt.
+kiểm tra cục bộ/CI.
 
-Lệnh `dev` tạo `backend/dist/public` từ danh sách trang và tài nguyên công
-khai trước khi chạy Express. Nodemon theo dõi các trang và thư mục FE được
-đóng gói rồi dựng lại artifact khi có thay đổi. Thư mục build này bị Git bỏ
-qua; nó có các JavaScript công khai mà trình duyệt cần, nhưng không chứa tài
-liệu, file cấu hình hoặc dữ liệu riêng.
+Lệnh `start` tạo `backend/dist/public` từ danh sách trang và tài nguyên công
+khai trước khi chạy Express. Thư mục build này bị Git bỏ qua; nó có các
+JavaScript công khai mà trình duyệt cần, nhưng không chứa tài liệu, file cấu
+hình hoặc dữ liệu riêng.
 
 ### Hosting cho bản demo
 
-Demo trên máy cá nhân hoặc trong cùng mạng LAN có thể dùng Frontend, Backend
-và MySQL đang chạy trên máy nhóm. Khi gửi link cho nhóm, triển khai website
-qua HTTPS. Trình duyệt tải Frontend và gọi `/api` để Backend đọc hoặc ghi dữ
-liệu vào MySQL.
+Mỗi thành viên chạy Frontend, Backend và MySQL local trên máy mình; không cần
+publish Railway để trình bày. `npm start` tạo artifact trang web rồi Express
+phục vụ giao diện và API cùng origin. Mỗi máy có database, tài khoản và ảnh
+quản trị riêng; Git chỉ chia sẻ source cùng dữ liệu mẫu có sẵn. Xem
+[hướng dẫn local](../huongdan.md) để cài công cụ, tạo database demo và thử
+các vai trò.
 
-Phương án nhóm đã chọn cho Railway Hobby là một service Web phục vụ Frontend
-và `/api` cùng origin, cùng service MySQL riêng trên mạng private. Express
-phục vụ artifact tại `backend/dist/public`; artifact được tạo từ danh sách
-trang và tài nguyên công khai, không serve toàn bộ repository. Cấu hình
-`CLIENT_ORIGIN` theo domain HTTPS và khai báo các biến `DB_*` trong Railway.
-Không mở MySQL public nếu không cần thao tác quản trị có kiểm soát.
-
-Railway cần **Root Directory ở gốc repository** vì frontend nằm ngoài backend.
-Dùng `Dockerfile.railway`, pre-deploy `node scripts/migrate-database.js` và
-giữ start mặc định của image. Build tạo artifact trước runtime; không chạy
-`npm start` để build lại trong production image. Xem cấu hình dịch vụ, volume,
-chuyển dữ liệu và nghiệm thu tại [hướng dẫn Railway](../docs/deployment.md).
-
-Đợt demo nội bộ dùng `PUBLIC_REGISTRATION_ENABLED=false`: public
-`GET /api/auth/config` chỉ trả khả năng đăng ký; đăng ký/gửi lại xác minh bị
-chặn trước khi ghi dữ liệu hoặc gửi mail. Đăng nhập nhân viên vẫn hoạt động.
-Mặc định không đặt cờ này sẽ giữ hành vi đăng ký hiện tại ở local.
-
-Ứng dụng dùng Node.js 26.13.1 và MySQL Server 8.0.46 theo yêu cầu dự án.
-Railway cung cấp phiên bản runtime và image tương ứng cần được xác minh trước
-khi phát hành; không đổi pin phiên bản âm thầm.
-
-Railway dùng `EMAIL_PROVIDER=gmail_api` để gửi email xác minh, mời nhân viên,
-đặt lại mật khẩu và xác nhận đơn qua Gmail API. Trong Railway Variables, đặt
-`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`,
-`GMAIL_SENDER_EMAIL`, `MAIL_FROM`, `CLIENT_ORIGIN` và HTTPS
-`EMAIL_VERIFICATION_URL`. Không thêm secret vào Git. Tắt đăng ký công khai đến
-khi email xác minh chạy xuyên suốt trên Railway. Giữ SMTP và Resend làm provider
-được hỗ trợ cho môi trường khác.
-
-Gmail API dùng scope gửi mail giới hạn và OAuth token có thể bị thu hồi; nếu
-refresh token không còn hợp lệ, cấp quyền lại bằng `npm run gmail:authorize` rồi
-cập nhật Railway Variables. Gmail API không có idempotency key; timeout sau khi
-Google đã nhận email có thể khiến outbox gửi lặp ở lần retry. Message-ID ổn định
-giúp giảm email trùng trong hộp thư nhưng không bảo đảm gửi đúng một lần.
-Tham khảo [Gmail API send](https://developers.google.com/workspace/gmail/api/guides/sending),
-[Gmail send scope](https://developers.google.com/workspace/gmail/api/auth/scopes)
-và [Railway outbound networking](https://docs.railway.com/networking/outbound-networking).
+Để demo qua mạng LAN, đặt `HOST=0.0.0.0` và dùng địa chỉ IP máy chủ làm
+`CLIENT_ORIGIN`; các thiết bị khác truy cập Backend và MySQL đang chạy trên
+máy đó. Gmail SMTP và thông tin database chỉ lưu trong `.env` cá nhân. Các
+tài liệu Railway trước đây không thuộc luồng demo hiện tại.
 
 ## 2. Phân công nhiệm vụ
 
@@ -300,11 +243,12 @@ hạn tối đa 5 yêu cầu mỗi IP mỗi giờ trong một tiến trình và 
 Số điện thoại di động Việt Nam được chuẩn hóa và lưu theo E.164 (`+84` và 9 chữ số thuê bao).
 Đăng nhập và kiểm tra trùng sử dụng cùng quy tắc chuẩn hóa.
 
-Email xác minh hỗ trợ các provider SMTP, Resend và Gmail API. Gmail API cần
-`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`,
-`GMAIL_SENDER_EMAIL` và `MAIL_FROM` khớp mailbox đã cấp quyền. `EMAIL_VERIFICATION_URL`
-là tùy chọn; mặc định link dùng `CLIENT_ORIGIN/account.html`. Khi provider chưa
-cấu hình hoặc gửi lỗi, API trả lỗi dịch vụ an toàn, không trả token.
+Email xác minh hỗ trợ SMTP, Resend và Gmail API; luồng local của nhóm dùng Gmail
+SMTP. Gmail API cần `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`,
+`GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER_EMAIL` và `MAIL_FROM` khớp mailbox đã cấp
+quyền. `EMAIL_VERIFICATION_URL` là tùy chọn; mặc định link dùng
+`CLIENT_ORIGIN/account.html`. Khi provider chưa cấu hình hoặc gửi lỗi, API trả
+lỗi dịch vụ an toàn, không trả token.
 Email URL chỉ đưa token một lần; Frontend cần tích hợp gọi `/api/auth/verify-email` sau
 khi người dùng mở URL.
 
@@ -422,7 +366,9 @@ Cả 4 thành viên phối hợp:
 3. `setup_furniture` hiện chưa hỗ trợ nhiều bản sao của cùng một món nội thất trong một thiết kế.
 4. Chat Member dùng `support_conversations` và `support_messages` (migration 003), giới hạn theo chủ tài khoản. Khách chưa đăng nhập dùng `/api/support/live` với token riêng; hội thoại khách chỉ ở RAM của tiến trình, hết hạn sau 120 giây không có heartbeat và mất khi Backend khởi động lại. Admin/`order_support_staff` trả lời cả hai loại chat. Nội dung là văn bản, không có chatbot hoặc gửi tệp.
 
-On Railway, `RAILWAY_ENVIRONMENT_NAME` defaults Express to one trusted edge proxy hop so IP-based rate limits see the visitor address. Local runs trust no proxy. `TRUST_PROXY_HOPS` can override the hop count after checking the actual deployment path. Guest chat body memory is capped at 8 MiB per backend process; session/message limits still apply.
+Local runs trust no proxy. `TRUST_PROXY_HOPS` can override this only when the
+actual proxy path has been checked. Guest chat body memory is capped at 8 MiB
+per backend process; session/message limits still apply.
 5. Review chỉ dành cho Member có dòng sản phẩm thuộc đơn đã giao (`delivered`); mỗi tài khoản chỉ có một review cho mỗi sản phẩm. Staff phải nhập lý do khi từ chối để khách có thể gửi lại. Rule `review_bonus` mặc định cộng 5 điểm khi review được duyệt lần đầu; Admin có thể đổi hoặc tắt rule, nhưng review đã tạo giữ nguyên mức điểm snapshot. Ledger dùng `point_transactions.review_id` để chống cộng trùng.
 6. Không tự ý tạo thêm bảng hoặc thay đổi nghiệp vụ khi chưa trao đổi với Backend Lead.
 
