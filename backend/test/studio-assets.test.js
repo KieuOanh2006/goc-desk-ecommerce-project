@@ -279,7 +279,7 @@ test('product-model partial updates validate the model row held by the write tra
     execute: async (sql, values) => {
       if (sql.includes('FROM product_3d_models WHERE id = ? FOR UPDATE')) return [[currentModel], []];
       if (sql.includes('FROM products p JOIN categories c')) return [[{
-        id: '8', status: 'active', categoryKey: 'keyboard', categoryStatus: 'active',
+        id: '8', status: 'active', categoryKey: 'keyboard', categoryStatus: 'hidden',
       }], []];
       if (sql.startsWith('UPDATE product_3d_models')) {
         currentModel = { ...currentModel, modelUrl: values[0] };
@@ -304,7 +304,7 @@ test('product-model partial updates validate the model row held by the write tra
   assert.equal(state.poolQueries, 0);
 });
 
-test('public 3D product model SQL filters hidden records and binds searches', async () => {
+test('public 3D model availability follows active product and model status even when its category is hidden', async () => {
   const calls = [];
   const database = {
     execute: async (sql, values) => {
@@ -326,7 +326,8 @@ test('public 3D product model SQL filters hidden records and binds searches', as
 
   assert.match(calls[0].sql, /m\.is_active = TRUE/);
   assert.match(calls[0].sql, /p\.status = 'active'/);
-  assert.match(calls[0].sql, /c\.status = 'active'/);
+  assert.doesNotMatch(calls[0].sql, /c\.status = 'active'/);
+  assert.doesNotMatch(calls[1].sql, /c\.status = 'active'/);
   assert.match(calls[0].sql, /active_variant\.status = 'active'/);
   assert.deepEqual(calls[0].values, ['%desk%', '%desk%', '%desk%']);
   assert.equal(result.items[0].id, '17');

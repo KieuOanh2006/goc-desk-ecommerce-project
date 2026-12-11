@@ -343,7 +343,7 @@ function createStudioAssetsModel(database = pool) {
       params.push(`%${query.q}%`, `%${query.q}%`, `%${query.q}%`);
     }
     if (publicOnly) {
-      where.push('m.is_active = TRUE', "p.status = 'active'", "c.status = 'active'", "(m.renderer_type = 'glb' OR (m.renderer_type = 'procedural' AND m.renderer_key = c.slug))", `EXISTS (
+      where.push('m.is_active = TRUE', "p.status = 'active'", "(m.renderer_type = 'glb' OR (m.renderer_type = 'procedural' AND m.renderer_key = c.slug))", `EXISTS (
         SELECT 1 FROM product_variants active_variant
         WHERE active_variant.product_id = p.id AND active_variant.status = 'active'
       )`);
@@ -375,7 +375,7 @@ function createStudioAssetsModel(database = pool) {
 
   async function findProductModel(id, { publicOnly = false } = {}, connection = database) {
     const where = ['m.id = ?'];
-    if (publicOnly) where.push('m.is_active = TRUE', "p.status = 'active'", "c.status = 'active'", "(m.renderer_type = 'glb' OR (m.renderer_type = 'procedural' AND m.renderer_key = c.slug))", `EXISTS (
+    if (publicOnly) where.push('m.is_active = TRUE', "p.status = 'active'", "(m.renderer_type = 'glb' OR (m.renderer_type = 'procedural' AND m.renderer_key = c.slug))", `EXISTS (
       SELECT 1 FROM product_variants active_variant
       WHERE active_variant.product_id = p.id AND active_variant.status = 'active'
     )`);
@@ -456,7 +456,7 @@ function createStudioAssetsModel(database = pool) {
         await connection.rollback();
         return { productFound: false };
       }
-      if (product.status !== 'active' || product.categoryStatus !== 'active') {
+      if (product.status !== 'active') {
         await connection.rollback();
         return { productFound: true, productActive: false };
       }
@@ -503,7 +503,7 @@ function createStudioAssetsModel(database = pool) {
         transactionStarted = false;
         return { productFound: false };
       }
-      if (product.status !== 'active' || product.categoryStatus !== 'active') {
+      if (product.status !== 'active') {
         await connection.rollback();
         transactionStarted = false;
         return { productFound: true, productActive: false };
