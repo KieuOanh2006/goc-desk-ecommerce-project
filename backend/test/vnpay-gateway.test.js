@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const crypto = require('node:crypto');
 const gateway = require('../src/modules/payments/vnpay.gateway');
 
 const secret = 'local-vnpay-sandbox-secret-for-tests';
@@ -17,6 +18,18 @@ function localConfig() {
 function signCallback(params) {
   return { ...params, vnp_SecureHash: gateway.signData(gateway.canonicalPaymentData(params), secret) };
 }
+
+test('payment signing and callbacks use URL-encoded VNPAY fields', () => {
+  const params = {
+    vnp_OrderInfo: 'Thanh toan A+B & C',
+    vnp_ReturnUrl: 'https://example.test/return?x=1&y=2',
+  };
+  const encoded = 'vnp_OrderInfo=Thanh+toan+A%2BB+%26+C&vnp_ReturnUrl=https%3A%2F%2Fexample.test%2Freturn%3Fx%3D1%26y%3D2';
+  assert.equal(gateway.canonicalPaymentData(params), encoded);
+  const signature = crypto.createHmac('sha512', secret).update(encoded).digest('hex');
+  assert.equal(gateway.verifyPaymentSignature({ ...params, vnp_SecureHash: signature }, secret), true);
+  assert.equal(gateway.verifyPaymentSignature({ ...params, vnp_OrderInfo: 'changed', vnp_SecureHash: signature }, secret), false);
+});
 
 test('VNPAY payment URL uses sandbox, VND minor units, Vietnam expiry and a valid HMAC', () => {
   const config = localConfig();

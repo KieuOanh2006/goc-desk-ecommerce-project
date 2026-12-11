@@ -17,7 +17,7 @@ function canonicalPaymentData(params) {
   return Object.keys(params)
     .filter((key) => key.startsWith('vnp_') && !['vnp_SecureHash', 'vnp_SecureHashType'].includes(key))
     .sort()
-    .map((key) => `${key}=${valueString(params[key])}`)
+    .map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(valueString(params[key])).replace(/%20/g, '+')}`)
     .join('&');
 }
 
@@ -95,10 +95,9 @@ function buildPaymentUrl({ config, merchantReference, amountMinor, orderNumber, 
     vnp_CreateDate: createDate,
     vnp_ExpireDate: expireDate,
   };
-  const signature = signData(canonicalPaymentData(params), config.hashSecret);
-  const query = new URLSearchParams(params);
-  query.set('vnp_SecureHash', signature);
-  return `${config.paymentUrl}?${query.toString()}`;
+  const query = canonicalPaymentData(params);
+  const signature = signData(query, config.hashSecret);
+  return `${config.paymentUrl}?${query}&vnp_SecureHash=${signature}`;
 }
 
 function createQueryRequest({ config, payment, ipAddress, now = new Date(), orderInfo }) {
