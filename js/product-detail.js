@@ -6,6 +6,7 @@
   root.hidden = false;
   root.setAttribute('role', 'status');
   root.textContent = 'Đang tải thông tin sản phẩm…';
+  if (legacyDetails) legacyDetails.hidden = true;
 
   function textElement(tagName, className, value) {
     const element = document.createElement(tagName);
@@ -74,8 +75,11 @@
     const breadcrumb = document.createElement('div');
     breadcrumb.className = 'breadcrumb';
     const home = document.createElement('a'); home.href = 'index.html'; home.textContent = 'Trang chủ';
-    const list = document.createElement('a'); list.href = `products.html?category=${encodeURIComponent(product.categorySlug || '')}#catalog`; list.textContent = product.categoryName || 'Sản phẩm';
-    breadcrumb.append(home, document.createTextNode(' / '), list, document.createTextNode(` / ${product.name}`));
+    const category = (catalog.categories || []).find((item) => item.id === product.categorySlug);
+    const categoryLabel = document.createElement(category ? 'a' : 'span');
+    if (category) categoryLabel.href = `products.html?category=${encodeURIComponent(product.categorySlug)}#catalog`;
+    categoryLabel.textContent = product.categoryName || 'Sản phẩm';
+    breadcrumb.append(home, document.createTextNode(' / '), categoryLabel, document.createTextNode(` / ${product.name}`));
     article.append(breadcrumb);
 
     const back = document.createElement('a'); back.className = 'back-link'; back.href = 'products.html#catalog'; back.textContent = '← Trở về danh sách sản phẩm';
@@ -366,46 +370,69 @@
     document.title = `${product.name} | Góc Desk`;
   }
 
-  await (catalog.ready || Promise.resolve());
-  if (!catalog.apiAvailable) {
-    showMessage(catalog.apiError || 'Không thể tải dữ liệu cửa hàng. Hãy thử tải lại trang.');
-    return;
+  let requestVersion = 0;
+  let scheduledHref = '';
+  async function loadLocation(href, version) {
+    root.hidden = false;
+    root.setAttribute('role', 'status');
+    root.textContent = 'Đang tải thông tin sản phẩm…';
+    if (legacyDetails) legacyDetails.hidden = true;
+    await (catalog.ready || Promise.resolve());
+    if (version !== requestVersion) return;
+    if (!catalog.apiAvailable) {
+      showMessage(catalog.apiError || 'Không thể tải dữ liệu cửa hàng. Hãy thử tải lại trang.');
+      return;
+    }
+    const url = new URL(href);
+    let slug = '';
+    try { slug = decodeURIComponent(url.hash.slice(1)); } catch { /* URL hash is invalid. */ }
+    if (!slug) {
+      showMessage('Chọn một sản phẩm từ danh mục để xem chi tiết.');
+      return;
+    }
+    try {
+      const response = await globalThis.GocDeskApi.request(`products/${encodeURIComponent(slug)}`, { cache: 'no-store' });
+      const payload = await globalThis.GocDeskApi.json(response);
+      if (version !== requestVersion) return;
+      if (!response.ok || !payload.data) throw new Error(payload.message || 'Không tìm thấy sản phẩm.');
+      const product = {
+        ...payload.data,
+        name: catalog.decodeText(payload.data.name),
+        shortDescription: catalog.decodeText(payload.data.shortDescription || ''),
+        description: catalog.decodeText(payload.data.description || ''),
+        brandName: catalog.decodeText(payload.data.brandName || ''),
+        categoryName: catalog.decodeText(payload.data.categoryName || ''),
+        id: slug,
+        backendId: String(payload.data.id),
+        slug,
+        imageUrl: catalog.safeImageUrl(payload.data.images?.find((item) => item.isPrimary)?.imageUrl || payload.data.images?.[0]?.imageUrl || payload.data.imageUrl),
+        images: (payload.data.images || []).map((item) => ({ ...item, imageUrl: catalog.safeImageUrl(item.imageUrl) })),
+        categorySlug: catalog.products.find((item) => item.id === slug)?.category || '',
+      };
+      const variants = (payload.data.variants || []).map((variant) => ({
+        ...variant, id: String(variant.id), colorName: catalog.decodeText(variant.colorName || ''),
+        imageUrl: catalog.safeImageUrl(variant.imageUrl || product.imageUrl),
+        images: (variant.images || []).map((item) => ({ ...item, imageUrl: catalog.safeImageUrl(item.imageUrl) })),
+      }));
+      if (!variants.length) throw new Error('Sản phẩm hiện chưa có biến thể đang bán.');
+      product.categoryName ||= catalog.categories.find((category) => category.id === product.categorySlug)?.name || '';
+      const entry = catalog.products.find((item) => item.id === slug);
+      if (entry) Object.assign(entry, product, { colors: variants.map((variant) => ({ ...variant, name: variant.colorName, hex: variant.colorHex || '#a9a39a', image: variant.imageUrl || entry.image, price: Number(variant.effectivePrice), stockQuantity: Number(variant.stockQuantity), generated: false })) });
+      render(product, variants, url.searchParams.get('variantId'));
+    } catch (error) {
+      if (version === requestVersion) showMessage(error.message || 'Không thể tải thông tin sản phẩm. Hãy thử lại sau.');
+    }
   }
-  let slug = '';
-  try { slug = decodeURIComponent(window.location.hash.slice(1)); } catch { /* URL hash is invalid. */ }
-  if (!slug) {
-    showMessage('Chọn một sản phẩm từ danh mục để xem chi tiết.');
-    return;
+
+  function scheduleLocationLoad() {
+    const href = window.location.href;
+    if (href === scheduledHref) return;
+    scheduledHref = href;
+    const version = ++requestVersion;
+    void loadLocation(href, version);
   }
-  try {
-    const response = await globalThis.GocDeskApi.request(`products/${encodeURIComponent(slug)}`, { cache: 'no-store' });
-    const payload = await globalThis.GocDeskApi.json(response);
-    if (!response.ok || !payload.data) throw new Error(payload.message || 'Không tìm thấy sản phẩm.');
-    const product = {
-      ...payload.data,
-      name: catalog.decodeText(payload.data.name),
-      shortDescription: catalog.decodeText(payload.data.shortDescription || ''),
-      description: catalog.decodeText(payload.data.description || ''),
-      brandName: catalog.decodeText(payload.data.brandName || ''),
-      categoryName: catalog.decodeText(payload.data.categoryName || ''),
-      id: slug,
-      backendId: String(payload.data.id),
-      slug,
-      imageUrl: catalog.safeImageUrl(payload.data.images?.find((item) => item.isPrimary)?.imageUrl || payload.data.images?.[0]?.imageUrl || payload.data.imageUrl),
-      images: (payload.data.images || []).map((item) => ({ ...item, imageUrl: catalog.safeImageUrl(item.imageUrl) })),
-      categorySlug: catalog.products.find((item) => item.id === slug)?.category || '',
-    };
-    const variants = (payload.data.variants || []).map((variant) => ({
-      ...variant, id: String(variant.id), colorName: catalog.decodeText(variant.colorName || ''),
-      imageUrl: catalog.safeImageUrl(variant.imageUrl || product.imageUrl),
-      images: (variant.images || []).map((item) => ({ ...item, imageUrl: catalog.safeImageUrl(item.imageUrl) })),
-    }));
-    if (!variants.length) throw new Error('Sản phẩm hiện chưa có biến thể đang bán.');
-    product.categoryName ||= catalog.categories.find((category) => category.id === product.categorySlug)?.name || '';
-    const entry = catalog.products.find((item) => item.id === slug);
-    if (entry) Object.assign(entry, product, { colors: variants.map((variant) => ({ ...variant, name: variant.colorName, hex: variant.colorHex || '#a9a39a', image: variant.imageUrl || entry.image, price: Number(variant.effectivePrice), stockQuantity: Number(variant.stockQuantity), generated: false })) });
-    render(product, variants, new URLSearchParams(window.location.search).get('variantId'));
-  } catch (error) {
-    showMessage(error.message || 'Không thể tải thông tin sản phẩm. Hãy thử lại sau.');
-  }
+
+  window.addEventListener('hashchange', scheduleLocationLoad);
+  window.addEventListener('popstate', scheduleLocationLoad);
+  scheduleLocationLoad();
 })(globalThis.GocDeskCatalog);

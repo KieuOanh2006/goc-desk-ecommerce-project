@@ -67,11 +67,19 @@ test('Live product detail renders API recommendations and adds by slug', async (
     variants: [{ id: '31', colorName: 'Trắng', colorHex: '#ffffff', effectivePrice: 500000, stockQuantity: 2, imageUrl: 'images/lamp-white.jpg' }],
     specifications: { power: '5W' },
   };
+  const hiddenCategoryProduct = {
+    id: '22', slug: 'keyboard', name: 'Keyboard', imageUrl: 'images/keyboard.jpg',
+    categoryName: 'Bàn phím', shortDescription: 'A keyboard', description: 'A keyboard',
+    variants: [{ id: '41', colorName: 'Đen', colorHex: '#222222', effectivePrice: 700000, stockQuantity: 1, imageUrl: 'images/keyboard-black.jpg' }],
+    specifications: {},
+  };
   const added = [];
   const requests = [];
+  const windowEvents = {};
   const window = {
     location: new URL('https://goc.test/product-detail.html#desk-lamp'),
     history: { replaceState() {} },
+    addEventListener(type, handler) { windowEvents[type] = handler; },
   };
   const context = vm.createContext({
     document, window, GocDeskCatalog: catalog,
@@ -79,6 +87,7 @@ test('Live product detail renders API recommendations and adds by slug', async (
       async request(path) { requests.push(path); return { ok: true, path }; },
       async json(response) {
         if (response.path === 'products/desk-lamp') return { data: productData };
+        if (response.path === 'products/keyboard') return { data: hiddenCategoryProduct };
         if (response.path.startsWith('recommendations?')) return { data: { products: [
           { slug: 'api-only-recommendation', name: 'Gợi ý từ API', imageUrl: 'images/recommendation.jpg', effectivePrice: 700000, reason: 'Cùng danh mục' },
         ] } };
@@ -115,4 +124,12 @@ test('Live product detail renders API recommendations and adds by slug', async (
   addButton.fire('click');
   await Promise.resolve();
   assert.deepEqual(added, [['desk-lamp', '31', 1]]);
+
+  window.location = new URL('https://goc.test/product-detail.html#keyboard');
+  windowEvents.hashchange();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(root.children[0].id, 'keyboard');
+  assert.equal(document.title, 'Keyboard | Góc Desk');
+  const breadcrumb = descendants(root.children[0]).find((node) => node.className === 'breadcrumb');
+  assert.equal(breadcrumb.children[2].tagName, 'span', 'A hidden category stays visible in the breadcrumb without a broken category link.');
 });

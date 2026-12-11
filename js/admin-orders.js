@@ -37,6 +37,46 @@
       const items = el('ul', 'order-admin-items');
       for (const item of order.items || []) items.append(el('li', '', `${item.productName} · ${item.colorName || item.sku} · ${item.quantity} × ${money(item.unitPrice)}`));
       details.append(address, items); card.append(header, details);
+      if (order.status === 'preparing' && order.items?.length) {
+        const serialForm = el('form', 'order-admin-tools order-serial-form');
+        serialForm.append(el('h3', '', 'Gán Serial / IMEI trước khi giao'));
+        const assignments = [];
+        for (const item of order.items) {
+          const label = el('label', '', `${item.productName} · ${item.colorName || item.sku} — ${item.quantity} thiết bị, bảo hành ${item.warrantyMonths || 12} tháng`);
+          const input = document.createElement('textarea');
+          input.rows = Math.min(6, Math.max(2, Number(item.quantity) + 1));
+          input.maxLength = 7000;
+          input.required = true;
+          input.placeholder = 'Mỗi dòng một mã Serial / IMEI';
+          input.value = (item.serialNumbers || []).join('\n');
+          label.append(input);
+          serialForm.append(label);
+          assignments.push({ item, input });
+        }
+        const saveSerials = el('button', '', 'Lưu Serial / IMEI'); saveSerials.type = 'submit';
+        serialForm.append(saveSerials);
+        serialForm.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const body = { assignments: assignments.map(({ item, input }) => ({
+            orderItemId: item.id,
+            serialNumbers: input.value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean),
+          })) };
+          if (body.assignments.some(({ serialNumbers }, index) => serialNumbers.length !== Number(assignments[index].item.quantity))) {
+            setStatus('Nhập đúng một mã Serial / IMEI cho từng thiết bị của mỗi dòng sản phẩm.', true);
+            return;
+          }
+          saveSerials.disabled = true;
+          try {
+            const result = await request(`admin/orders/${encodeURIComponent(order.id)}/serials`, {
+              method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+            });
+            setStatus(`Đã lưu ${result.assignment?.assignedUnits || 0} mã Serial / IMEI cho đơn ${order.orderNumber}.`);
+            await load();
+          } catch (error) { setStatus(error.message, true); }
+          finally { saveSerials.disabled = false; }
+        });
+        card.append(serialForm);
+      }
       const actions = transitions[order.status] || [];
       if (actions.length) {
         const form = el('form', 'order-admin-tools');

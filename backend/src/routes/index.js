@@ -6,6 +6,12 @@ const userRoutes = require('../modules/users/user.routes');
 const loyaltyRoutes = require('../modules/loyalty/loyalty.routes');
 
 const router = express.Router();
+const warrantyRoutes = require('../modules/warranty/warranty.routes');
+router.use('/warranty', warrantyRoutes.createWarrantyPublicRouter());
+router.use('/admin', warrantyRoutes.createWarrantyAdminRouter());
+const newsletterRoutes = require('../modules/newsletter/newsletter.routes');
+router.use('/newsletter', newsletterRoutes.createNewsletterPublicRouter());
+router.use('/admin/newsletter', newsletterRoutes.createNewsletterAdminRouter());
 router.use(require('../modules/catalog/catalog.routes'));
 router.use(require('../modules/content/content.routes'));
 router.use(require('../modules/commerce/commerce.routes'));

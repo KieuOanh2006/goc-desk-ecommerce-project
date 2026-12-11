@@ -1,0 +1,37 @@
+.page-admin-newsletter #admin-area{grid-template-columns:250px minmax(0,1fr)}
+.page-admin-newsletter .admin-content{max-width:1480px;margin:0 auto;width:100%;padding:30px 42px}
+.page-admin-newsletter .admin-content>header{margin-bottom:34px}
+.newsletter-live-badge{padding:8px 12px;border:1px solid #d6dfce;border-radius:999px;background:#f1f5ec;color:#52664a;font-size:11px}
+.newsletter-heading,.newsletter-section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.newsletter-heading{margin-bottom:18px}
+.newsletter-heading h1{margin:8px 0;font-size:32px}
+.newsletter-heading p:last-child,.newsletter-section-heading p{margin:0;color:#897764;font-size:13px;line-height:1.7}
+.newsletter-heading button,.newsletter-secondary,.newsletter-primary{min-height:40px;padding:9px 15px;border:1px solid #d3c1aa;border-radius:7px;background:#fff;color:#705033;font:inherit;font-size:12px;cursor:pointer}
+.newsletter-primary{border-color:#54351f;background:#54351f;color:#fffaf2}
+.newsletter-status{min-height:24px;color:#50724a;font-size:13px}
+.newsletter-status.is-error{color:#ae4c35}
+.newsletter-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0 22px}
+.newsletter-count{padding:17px;border:1px solid #e1d7c8;border-radius:11px;background:#fff}
+.newsletter-count strong{display:block;font-size:25px;color:#503620}
+.newsletter-count span{color:#897764;font-size:12px}
+.newsletter-admin-grid{display:grid;grid-template-columns:minmax(270px,.85fr) minmax(400px,1.15fr);gap:18px;align-items:start}
+.newsletter-card{padding:22px;border:1px solid #e1d7c8;border-radius:14px;background:#fff}
+.newsletter-card h2{margin:0 0 7px;font-size:17px}
+.newsletter-card>p,.newsletter-section-heading p{color:#897764;font-size:12px;line-height:1.7}
+.newsletter-editor{display:grid;gap:13px}
+.newsletter-editor label,.newsletter-filter label{display:grid;gap:7px;color:#715237;font-size:12px}
+.newsletter-editor :is(input,textarea),.newsletter-filter input,.newsletter-filter select{width:100%;min-height:40px;padding:9px 11px;border:1px solid #d9c9b4;border-radius:7px;background:#fff;color:#503620;font:inherit;font-size:13px}
+.newsletter-editor textarea{resize:vertical;line-height:1.7}
+.newsletter-form-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid #e9dfd0}
+.newsletter-list{display:grid;gap:9px;margin-top:14px}
+.newsletter-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:13px;border:1px solid #e8dfd2;border-radius:9px}
+.newsletter-item h3{margin:0 0 5px;font-size:13px;overflow-wrap:anywhere}
+.newsletter-item p{margin:0;color:#8f7a63;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.newsletter-item-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-content:start}
+.newsletter-item-actions button{padding:5px 8px;border:0;border-radius:5px;background:#f4eee6;color:#795938;font:inherit;font-size:11px;cursor:pointer}
+.newsletter-item-actions button:disabled{opacity:.5;cursor:not-allowed}
+.newsletter-empty{padding:14px;border:1px dashed #d9c9b4;border-radius:9px;color:#927e67;font-size:12px;line-height:1.7}
+.newsletter-subscribers{margin-top:18px}
+.newsletter-filter{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,.65fr) auto;gap:10px;align-items:end;margin-top:15px}
+@media(max-width:1100px){.newsletter-admin-grid{grid-template-columns:1fr}.newsletter-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.page-admin-newsletter #admin-area{grid-template-columns:1fr}.page-admin-newsletter .admin-sidebar{position:static;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;padding:18px;gap:14px}.page-admin-newsletter .admin-sidebar-label{display:none}.page-admin-newsletter .admin-content{padding:22px}.page-admin-newsletter .admin-content>header{align-items:flex-start;margin-bottom:24px}.newsletter-heading{align-items:flex-start;flex-direction:column}.newsletter-heading button{width:100%}.newsletter-filter{grid-template-columns:1fr}.newsletter-form-actions{flex-wrap:wrap}.newsletter-form-actions button{flex:1}.newsletter-item{grid-template-columns:1fr}.newsletter-item-actions{justify-content:flex-start}}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bản tin email | Góc Desk</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-dashboard.css?v=brown-contrast-1">
+  <link rel="stylesheet" href="css/admin-navigation.css?v=soft-1">
+  <link rel="stylesheet" href="css/admin-newsletter.css">
+  <script src="js/api-client.js" defer></script>
+  <script src="js/admin-auth.js" defer></script>
+  <script src="js/admin-newsletter.js" defer></script>
+</head>
+<body class="page-admin-newsletter">
+  <a class="admin-skip" href="#newsletter-main">Đến nội dung quản trị</a>
+  <div class="admin-auth-status" id="admin-auth-status"><p role="status">Đang kiểm tra quyền truy cập…</p><button type="button" hidden>Thử lại</button></div>
+  <main id="admin-area" data-admin-role="newsletter" hidden>
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="index.html" aria-label="Góc Desk — Xem cửa hàng"><img src="images/logo1.png" width="156" alt="Góc Desk"><span class="admin-brand-caption">TRUNG TÂM QUẢN TRỊ</span></a>
+      <p class="admin-sidebar-label">NỘI DUNG WEBSITE</p>
+      <div class="admin-sidebar-bottom"><span class="admin-role">Nhân viên nội dung</span><a href="index.html">Xem cửa hàng ↗</a><button id="admin-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button></div>
+    </aside>
+    <section class="admin-content" id="newsletter-main" tabindex="-1">
+      <header><span>Không gian quản trị <span aria-hidden="true">/</span> <strong>Bản tin email</strong></span><span class="newsletter-live-badge">Đăng ký qua email xác nhận</span></header>
+      <div class="newsletter-heading"><div><p class="admin-eyebrow">CHĂM SÓC KHÁCH HÀNG</p><h1>Bản tin email</h1><p>Quản lý người đăng ký đã xác nhận và soạn nội dung gửi qua Gmail SMTP.</p></div><button class="newsletter-secondary" id="newsletter-refresh" type="button">Tải lại</button></div>
+      <p class="newsletter-status" id="newsletter-status" role="status" aria-live="polite">Đang tải dữ liệu…</p>
+
+      <section class="newsletter-counts" id="newsletter-counts" aria-label="Thống kê người đăng ký"></section>
+
+      <section class="newsletter-admin-grid">
+        <form class="newsletter-card newsletter-editor" id="newsletter-campaign-form">
+          <h2 id="newsletter-form-title">Soạn bản tin</h2>
+          <p>Bản nháp chưa gửi cho đến khi chọn “Gửi bản tin”. Hãy gửi thử trước.</p>
+          <label>Tiêu đề email<input name="subject" required maxlength="180"></label>
+          <label>Nội dung<textarea name="body" rows="10" required minlength="10" maxlength="50000" placeholder="Viết nội dung dạng văn bản thuần."></textarea></label>
+          <label>Email nhận thử<input id="newsletter-test-email" type="email" maxlength="254" autocomplete="email" placeholder="Email của anh/chị để xem trước"></label>
+          <div class="newsletter-form-actions"><button class="newsletter-secondary" type="reset">Bản nháp mới</button><button class="newsletter-primary" type="submit">Lưu bản nháp</button></div>
+        </form>
+
+        <section class="newsletter-card">
+          <div class="newsletter-section-heading"><div><h2>Bản nháp và chiến dịch</h2><p>Chiến dịch chỉ gửi một lần. Kết quả không chắc chắn sẽ không tự gửi lại.</p></div></div>
+          <div id="newsletter-campaign-list" class="newsletter-list" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <section class="newsletter-card newsletter-subscribers">
+        <div class="newsletter-section-heading"><div><h2>Danh sách đăng ký</h2><p>Chỉ người đã bấm xác nhận email được nhận chiến dịch.</p></div></div>
+        <form id="newsletter-subscriber-filter" class="newsletter-filter">
+          <label>Tìm email<input name="q" maxlength="120" placeholder="Nhập email"></label>
+          <label>Trạng thái<select name="status"><option value="">Tất cả</option><option value="subscribed">Đã xác nhận</option><option value="pending">Chờ xác nhận</option><option value="unsubscribed">Đã hủy</option><option value="unverified">Dữ liệu cũ, chưa xác nhận</option></select></label>
+          <button class="newsletter-secondary" type="submit">Lọc</button>
+        </form>
+        <div id="newsletter-subscriber-list" class="newsletter-list" aria-live="polite"></div>
+      </section>
+      <footer class="dashboard-footer">Góc Desk · Bản tin email</footer>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,16 @@
+:root{font-family:Inter,"Segoe UI",sans-serif;color:#493323;background:#f7f4ee;font-synthesis:none}
+*{box-sizing:border-box}
+body{min-width:320px;min-height:100vh;margin:0;display:grid;place-items:center;padding:24px}
+.newsletter-preferences{width:min(100%,600px);padding:clamp(28px,7vw,64px);border:1px solid #e3d9cc;border-radius:20px;background:#fff;box-shadow:0 24px 70px #49332312}
+.newsletter-brand{display:inline-block;margin-bottom:44px;color:#493323;font-size:24px;font-weight:750;letter-spacing:-.06em;text-decoration:none}
+.newsletter-brand span{color:#b79268}
+.newsletter-eyebrow{margin:0 0 10px;color:#9b7651;font-size:11px;font-weight:700;letter-spacing:.18em}
+h1{margin:0 0 14px;font-size:clamp(27px,6vw,38px);line-height:1.15;letter-spacing:-.04em}
+#newsletter-description{color:#766858;font-size:15px;line-height:1.7}
+#newsletter-action-form{margin-top:26px}
+#newsletter-action{min-height:48px;padding:0 20px;border:1px solid #54351f;border-radius:8px;color:#fff;background:#54351f;font:inherit;font-weight:650;cursor:pointer}
+#newsletter-action:disabled{opacity:.65;cursor:wait}
+#newsletter-action-status{min-height:24px;color:#50724a;font-size:14px;line-height:1.6}
+#newsletter-action-status.is-error{color:#ae4c35}
+.newsletter-back{display:inline-block;margin-top:18px;color:#805c3d;font-size:13px}
+@media(max-width:480px){body{padding:14px}.newsletter-preferences{border-radius:14px}.newsletter-brand{margin-bottom:34px}}

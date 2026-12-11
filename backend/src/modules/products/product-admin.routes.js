@@ -66,6 +66,7 @@ const createProductSchema = z.object({
   categorySlug: slugSchema.max(120),
   shortDescription: z.string().trim().max(500).optional(),
   description: z.string().trim().max(16000).optional(),
+  warrantyMonths: z.number().int().min(1).max(120).default(12),
   brandSlug: slugSchema.max(120).nullable().optional(),
   useCaseSlugs: z.array(slugSchema.max(120)).max(50).optional(),
   specifications: productSpecificationsSchema.optional(),
@@ -84,26 +85,26 @@ router.post(
     let transactionStarted = false;
 
     try {
-      const { name, slug, categorySlug, shortDescription, description, brandSlug, useCaseSlugs, specifications, imageUrl, variants } = req.validated.body;
+      const { name, slug, categorySlug, shortDescription, description, brandSlug, useCaseSlugs, specifications, imageUrl, warrantyMonths, variants } = req.validated.body;
       connection = await pool.getConnection();
       await connection.beginTransaction();
       transactionStarted = true;
 
       const [categories] = await connection.execute(
-        "SELECT id FROM categories WHERE slug = ? AND status = 'active'",
+        'SELECT id FROM categories WHERE slug = ?',
         [categorySlug.trim()]
       );
 
       if (categories.length === 0) {
-        throw createApiError(400, 'CATEGORY_NOT_FOUND', 'Danh mục không tồn tại hoặc đang ẩn.');
+        throw createApiError(400, 'CATEGORY_NOT_FOUND', 'Danh mục không tồn tại.');
       }
 
       let brandId = null;
       if (brandSlug) {
         const [brands] = await connection.execute(
-          "SELECT id FROM brands WHERE slug = ? AND status = 'active' LIMIT 1", [brandSlug],
+          'SELECT id FROM brands WHERE slug = ? LIMIT 1', [brandSlug],
         );
-        if (!brands[0]) throw createApiError(422, 'BRAND_NOT_FOUND', 'Thương hiệu đã chọn chưa tồn tại hoặc đang ẩn.');
+        if (!brands[0]) throw createApiError(422, 'BRAND_NOT_FOUND', 'Thương hiệu đã chọn chưa tồn tại.');
         brandId = brands[0].id;
       }
       const distinctUseCaseSlugs = [...new Set(useCaseSlugs || [])];
@@ -119,10 +120,10 @@ router.post(
       }
 
       const [product] = await connection.execute(
-        `INSERT INTO products (category_id, brand_id, name, slug, short_description, description, specifications, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'active')`,
+        `INSERT INTO products (category_id, brand_id, name, slug, short_description, description, specifications, warranty_months, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
         [categories[0].id, brandId, name.trim(), slug.trim(), shortDescription?.trim() ?? null,
-          description?.trim() ?? null, specifications ? JSON.stringify(specifications) : null]
+          description?.trim() ?? null, specifications ? JSON.stringify(specifications) : null, warrantyMonths]
       );
 
       for (const useCase of useCases) {
@@ -350,6 +351,7 @@ router.patch(
       name: z.string().trim().min(1).max(180).optional(),
       shortDescription: z.string().trim().max(500).optional(),
       description: z.string().trim().max(16000).optional(),
+      warrantyMonths: z.number().int().min(1).max(120).optional(),
     }).strict().refine((body) => Object.keys(body).length > 0, {
       message: 'Cần gửi ít nhất một thông tin muốn sửa.',
     }),
@@ -357,15 +359,16 @@ router.patch(
   async (req, res, next) => {
     try {
       const { productId } = req.params;
-      const { name, shortDescription, description } = req.body;
+      const { name, shortDescription, description, warrantyMonths } = req.body;
 
       const [result] = await pool.execute(
         `UPDATE products
          SET name = COALESCE(?, name),
              short_description = COALESCE(?, short_description),
-             description = COALESCE(?, description)
+             description = COALESCE(?, description),
+             warranty_months = COALESCE(?, warranty_months)
          WHERE id = ?`,
-        [name ?? null, shortDescription ?? null, description ?? null, productId],
+        [name ?? null, shortDescription ?? null, description ?? null, warrantyMonths ?? null, productId],
       );
 
       if (result.affectedRows === 0) {

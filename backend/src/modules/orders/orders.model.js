@@ -27,6 +27,7 @@ function rowToItem(row) {
     sku: row.sku,
     colorName: row.color_name,
     colorHex: row.color_hex,
+    warrantyMonths: Number(row.warranty_months || 12),
     quantity: Number(row.quantity),
     unitPrice: minorToMoney(unitMinor),
     lineTotal: minorToMoney(lineMinor),
@@ -53,7 +54,7 @@ function normalizeRegionCode(value) {
     .replace(/[^a-z0-9]/g, '');
 }
 
-function shippingRateMatchesAddress(shippingRate, address) {
+function shippingRateMatchesAddress(shippingRate, address, availableRates = []) {
   const configuredCode = normalizeRegionCode(shippingRate.region_code);
   const configuredName = normalizeRegionName(shippingRate.region_name);
   const addressParts = [address?.ward, address?.district, address?.province];
@@ -63,8 +64,16 @@ function shippingRateMatchesAddress(shippingRate, address) {
   const destinationNames = addressParts
     .map(normalizeRegionName)
     .filter(Boolean);
-  return Boolean(configuredCode && destinationCodes.includes(configuredCode))
-    || Boolean(configuredName && destinationNames.includes(configuredName));
+  const matchesExactly = (rate) => {
+    const code = normalizeRegionCode(rate.region_code);
+    const name = normalizeRegionName(rate.region_name);
+    return Boolean(code && destinationCodes.includes(code))
+      || Boolean(name && destinationNames.includes(name));
+  };
+  if (matchesExactly(shippingRate)) return true;
+  const isFallback = configuredCode === 'other' || ['other', 'tinhthanhkhac'].includes(configuredName);
+  if (!isFallback) return false;
+  return !availableRates.some((rate) => String(rate.id) !== String(shippingRate.id) && matchesExactly(rate));
 }
 
 function formatVnpayDate(value) {
@@ -405,7 +414,7 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
     const [cartRows] = await executor.execute(
       'SELECT ci.variant_id, ci.quantity, pv.product_id, pv.sku, pv.color_name, pv.color_hex, '
       + 'pv.status AS variant_status, pv.stock_quantity, p.name AS product_name, p.slug AS product_slug, '
-      + 'p.status AS product_status, '
+      + 'p.status AS product_status, p.warranty_months, '
       + 'CASE WHEN pv.sale_price IS NOT NULL '
       + 'AND (pv.sale_starts_at IS NULL OR pv.sale_starts_at <= CURRENT_TIMESTAMP) '
       + 'AND (pv.sale_ends_at IS NULL OR pv.sale_ends_at >= CURRENT_TIMESTAMP) '
@@ -440,8 +449,21 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
     );
     const shippingRate = rateRows[0];
     if (!shippingRate) return { error: 'SHIPPING_RATE_UNAVAILABLE' };
-    if (input.address && !shippingRateMatchesAddress(shippingRate, input.address)) {
-      return { error: 'SHIPPING_DESTINATION_UNMATCHED' };
+    if (input.address) {
+      const code = normalizeRegionCode(shippingRate.region_code);
+      const name = normalizeRegionName(shippingRate.region_name);
+      const isFallback = code === 'other' || ['other', 'tinhthanhkhac'].includes(name);
+      let availableRates = [];
+      if (isFallback) {
+        [availableRates] = await executor.execute(
+          'SELECT id, region_code, region_name FROM shipping_rates '
+          + 'WHERE is_active = TRUE AND (valid_from IS NULL OR valid_from <= CURRENT_TIMESTAMP) '
+          + 'AND (valid_until IS NULL OR valid_until >= CURRENT_TIMESTAMP)',
+        );
+      }
+      if (!shippingRateMatchesAddress(shippingRate, input.address, availableRates)) {
+        return { error: 'SHIPPING_DESTINATION_UNMATCHED' };
+      }
     }
 
     let voucher = null;
@@ -679,8 +701,8 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
         await connection.execute(
           'INSERT INTO order_items '
           + '(order_id, product_id, variant_id, product_name_snapshot, sku_snapshot, color_name_snapshot, '
-          + 'unit_price_snapshot, quantity, line_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [orderId, item.productId, item.variantId, item.productName, item.sku, item.colorName, item.unitPrice, item.quantity, item.lineTotal],
+          + 'unit_price_snapshot, quantity, line_total, warranty_months_snapshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [orderId, item.productId, item.variantId, item.productName, item.sku, item.colorName, item.unitPrice, item.quantity, item.lineTotal, item.warrantyMonths],
         );
       }
 
@@ -813,17 +835,21 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
           colorName: row.color_name_snapshot,
           unitPrice: String(row.unit_price_snapshot),
           quantity: Number(row.quantity),
+          warrantyMonths: Number(row.warranty_months_snapshot || 12),
           lineTotal: String(row.line_total),
           reviewStatus: row.review_status || null,
           reviewRejectionReason: row.review_rejection_reason || null,
           reviewBonusPoints: Number(row.review_bonus_points || 0),
+          serialNumbers: Array.isArray(row.serial_numbers)
+            ? row.serial_numbers
+            : typeof row.serial_numbers === 'string' ? JSON.parse(row.serial_numbers || '[]') : [],
         });
       }
     }
     return [...byId.values()];
   }
 
-  function orderSelectSql(whereClause, limit = 500) {
+  function orderSelectSql(whereClause, limit = 500, { includeSerials = false } = {}) {
     return [
       'SELECT o.id, o.order_number, o.order_status, o.payment_method, o.payment_status, o.customer_name,',
       'o.customer_email, o.customer_phone, o.shipping_address_line, o.shipping_ward,',
@@ -831,7 +857,10 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
       'o.points_discount_amount, o.points_redeemed, o.shipping_fee_amount, o.total_amount,',
       'o.customer_note, o.placed_at, o.updated_at, sr.region_name AS shipping_region,',
       'oi.id AS item_id, oi.product_id, p.slug AS product_slug, oi.variant_id, oi.product_name_snapshot, oi.sku_snapshot,',
-      'oi.color_name_snapshot, oi.unit_price_snapshot, oi.quantity, oi.line_total,',
+      'oi.color_name_snapshot, oi.unit_price_snapshot, oi.quantity, oi.line_total, oi.warranty_months_snapshot,',
+      includeSerials
+        ? '(SELECT COALESCE(JSON_ARRAYAGG(s.serial_number), JSON_ARRAY()) FROM order_item_serials s WHERE s.order_item_id = oi.id) AS serial_numbers,'
+        : 'NULL AS serial_numbers,',
       'pt.status AS gateway_payment_status, pt.review_required AS payment_review_required,',
       'pr.moderation_status AS review_status, pr.rejection_reason AS review_rejection_reason,',
       "COALESCE(pr.review_bonus_points, CAST(JSON_UNQUOTE(JSON_EXTRACT(review_rule.parameters, '$.points')) AS UNSIGNED), 0) AS review_bonus_points",
@@ -858,7 +887,7 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
   }
 
   async function listAdmin() {
-    const [rows] = await database.execute(orderSelectSql('WHERE 1 = 1'));
+    const [rows] = await database.execute(orderSelectSql('WHERE 1 = 1', 500, { includeSerials: true }));
     return foldOrderRows(rows);
   }
 
@@ -972,6 +1001,9 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
 
       if (nextStatus === 'cancelled') {
         await restoreOrderReservations(connection, order);
+        await connection.execute(
+          'DELETE FROM order_item_serials WHERE order_id = ? AND delivered_at IS NULL', [order.id],
+        );
         if (order.payment_method === 'vnpay' && order.payment_status === 'pending') {
           await connection.execute(
             `UPDATE payment_transactions SET status = 'cancelled', response_code = 'MERCHANT_CANCELLED',
@@ -982,7 +1014,25 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
         }
       }
 
+      if (nextStatus === 'shipped') {
+        const [serialCounts] = await connection.execute(
+          `SELECT COALESCE((SELECT SUM(quantity) FROM order_items WHERE order_id = ?), 0) AS required_units,
+                  (SELECT COUNT(*) FROM order_item_serials WHERE order_id = ?) AS assigned_units`,
+          [order.id, order.id],
+        );
+        if (Number(serialCounts[0]?.required_units || 0) !== Number(serialCounts[0]?.assigned_units || 0)) {
+          return { error: 'WARRANTY_SERIALS_REQUIRED' };
+        }
+      }
+
       if (nextStatus === 'delivered') {
+        await connection.execute(
+          `UPDATE order_item_serials
+           SET delivered_at = COALESCE(delivered_at, CURRENT_TIMESTAMP),
+               warranty_expires_at = COALESCE(warranty_expires_at,
+                 DATE_ADD(CURRENT_TIMESTAMP, INTERVAL warranty_months_snapshot MONTH))
+           WHERE order_id = ?`, [order.id],
+        );
         const earnRate = BigInt(order.order_earn_rate_snapshot);
         const eligibleMinor = moneyToMinor(order.subtotal_amount) - moneyToMinor(order.voucher_discount_amount);
         const pointsEarned = eligibleMinor / (earnRate * 100n);

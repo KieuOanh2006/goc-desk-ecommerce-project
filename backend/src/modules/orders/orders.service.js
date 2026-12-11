@@ -34,6 +34,7 @@ const ERROR_MAP = {
   ORDER_STATUS_UNCHANGED: [409, 'ORDER_STATUS_UNCHANGED', 'Đơn hàng đã ở trạng thái này.'],
   ORDER_CANNOT_BE_CANCELLED: [409, 'ORDER_CANNOT_BE_CANCELLED', 'Đơn hàng đã giao hoặc không thể hủy ở trạng thái hiện tại.'],
   ORDER_STATUS_TRANSITION_INVALID: [409, 'ORDER_STATUS_TRANSITION_INVALID', 'Trạng thái đơn hàng không thể chuyển theo bước này.'],
+  WARRANTY_SERIALS_REQUIRED: [409, 'WARRANTY_SERIALS_REQUIRED', 'Cần gán đúng một Serial/IMEI cho từng sản phẩm trước khi chuyển sang đang giao.'],
   PAYMENT_ALREADY_PAID_CANNOT_CANCEL: [409, 'PAYMENT_ALREADY_PAID_CANNOT_CANCEL', 'Đơn đã thanh toán trực tuyến, không thể hủy từ màn hình xử lý đơn.'],
   PAYMENT_NOT_FOUND: [404, 'PAYMENT_NOT_FOUND', 'Không tìm thấy giao dịch thanh toán của đơn hàng.'],
   PAYMENT_AMOUNT_MISMATCH: [409, 'PAYMENT_AMOUNT_MISMATCH', 'Số tiền VNPAY trả về không khớp với giao dịch.'],

@@ -11,6 +11,17 @@ test('shipping destination matching normalizes equivalent Vietnamese administrat
   ), true);
 });
 
+test('fallback shipping rate is accepted only when no specific active rate matches the address', () => {
+  const fallback = { id: '4', region_code: 'OTHER', region_name: 'Tỉnh thành khác' };
+  assert.equal(shippingRateMatchesAddress(fallback, { province: 'Đà Nẵng' }, [fallback]), true);
+  assert.equal(shippingRateMatchesAddress(fallback, { province: 'TP. Hồ Chí Minh' }, [
+    fallback, { id: '3', region_code: 'HCM', region_name: 'Thành phố Hồ Chí Minh' },
+  ]), false);
+  assert.equal(shippingRateMatchesAddress(fallback, { province: 'Hà Nội' }, [
+    fallback, { id: '5', region_code: 'HANOI', region_name: 'Hà Nội' },
+  ]), false);
+});
+
 function makeCheckoutHarness({ shippingRegionName = 'Hồ Chí Minh', failOutbox = false } = {}) {
   const statements = [];
   let savedQuote;
@@ -275,8 +286,44 @@ test('completing an order assigns the highest active tier whose configured thres
   const result = await model.updateStatus('30', 'delivered', '9');
   const tierSelection = statements.find(({ sql }) => sql.includes('FROM membership_tiers'));
   const tierAssignment = statements.find(({ sql }) => sql.includes('SET membership_tier_id'));
+  const warrantyActivation = statements.find(({ sql }) => sql.includes('UPDATE order_item_serials'));
   assert.equal(result.status, 'delivered');
+  assert.match(warrantyActivation.sql, /DATE_ADD\(CURRENT_TIMESTAMP, INTERVAL warranty_months_snapshot MONTH\)/);
   assert.match(tierSelection.sql, /qualifying_spend_threshold IS NOT NULL/);
   assert.match(tierSelection.sql, /ORDER BY tier_rank DESC/);
   assert.deepEqual(tierAssignment.params, ['4', '5']);
+});
+
+test('an order cannot be marked shipped until every purchased unit has a unique serial assignment', async () => {
+  async function updateWithAssignedSerials(assignedUnits) {
+    const statements = [];
+    const connection = {
+      async beginTransaction() {},
+      async execute(sql, params) {
+        statements.push({ sql, params });
+        if (sql.includes('SELECT * FROM orders')) return [[{ id: '30', order_status: 'preparing', payment_method: 'cash_on_delivery', payment_status: 'not_required' }]];
+        if (sql.includes('required_units')) return [[{ required_units: '2', assigned_units: String(assignedUnits) }]];
+        return [{ affectedRows: 1 }];
+      },
+      async commit() { statements.push({ event: 'commit' }); },
+      async rollback() { statements.push({ event: 'rollback' }); },
+      release() {},
+    };
+    const model = createOrdersModel({ getConnection: async () => connection });
+    return { result: await model.updateStatus('30', 'shipped', '9'), statements };
+  }
+
+  const incomplete = await updateWithAssignedSerials(1);
+  assert.deepEqual(incomplete.result, { error: 'WARRANTY_SERIALS_REQUIRED' });
+  assert.equal(incomplete.statements.some(({ sql }) => sql?.includes('UPDATE orders SET order_status')), false);
+  assert.equal(incomplete.statements.some(({ event }) => event === 'rollback'), true);
+  assert.equal(incomplete.statements.some(({ event }) => event === 'commit'), false);
+
+  const complete = await updateWithAssignedSerials(2);
+  const countQuery = complete.statements.find(({ sql }) => sql?.includes('required_units'));
+  assert.deepEqual(countQuery.params, ['30', '30']);
+  assert.doesNotMatch(countQuery.sql, /JOIN order_item_serials/);
+  assert.equal(complete.result.status, 'shipped');
+  assert.equal(complete.statements.some(({ sql }) => sql?.includes('UPDATE orders SET order_status')), true);
+  assert.equal(complete.statements.some(({ event }) => event === 'commit'), true);
 });

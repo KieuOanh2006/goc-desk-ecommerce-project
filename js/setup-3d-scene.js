@@ -2320,7 +2320,7 @@
     scriptLoading = true;
     setStatus('Đang tải thư viện để mở không gian 3D…', 'info');
     const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js';
+    script.src = 'js/vendor/three/three.min.js';
     script.integrity = 'sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq';
     script.crossOrigin = 'anonymous';
     script.referrerPolicy = 'no-referrer';
@@ -2335,7 +2335,7 @@
       cancelThreeLoad();
       showFallback(message);
     };
-    script.onerror = () => fail('Không tải được thư viện đồ họa. Kiểm tra kết nối mạng rồi thử tải lại.');
+    script.onerror = () => fail('Không tải được thư viện đồ họa đi kèm website. Kiểm tra tệp cục bộ rồi thử lại.');
     scriptElement = script;
     scriptTimeout = root.setTimeout(() => {
       fail('Tải thư viện đồ họa quá lâu. Kiểm tra kết nối mạng rồi chọn Thử lại.');

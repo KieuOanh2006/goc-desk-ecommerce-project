@@ -24,7 +24,7 @@ test('public product list filters and sorts by the active temporal sale price', 
         id: '18446744073709551615', name: 'Desk lamp', slug: 'desk-lamp', short_description: 'Warm light',
         category_slug: 'lamp', category_name: 'Lamps', brand_slug: 'maker', brand_name: 'Maker',
         price_from: '550000.00', image_url: null,
-        variants_json: '[{"id":"18446744073709551614","colorName":"Black","effectivePrice":550000,"stockQuantity":2}]',
+        variants_json: '[{"id":"18446744073709551614","colorName":"Black","imageUrl":"images/lamp-black.jpg","effectivePrice":550000,"stockQuantity":2}]',
         use_cases_json: '["work"]',
       }]];
     },
@@ -38,12 +38,15 @@ test('public product list filters and sorts by the active temporal sale price', 
   assert.match(query.sql, /priced\.effective_price <= CAST/);
   assert.match(query.sql, /pv\.price_from ASC/);
   assert.match(query.sql, /JSON_ARRAYAGG\(JSON_OBJECT/);
+  assert.match(query.sql, /'imageUrl', priced\.image_url/);
+  assert.match(query.sql, /product_images image/);
   assert.equal(products[0].id, '18446744073709551615');
   assert.equal(query.params[4], '600000');
   assert.equal(products[0].priceFrom, '550000.00');
   assert.equal(products[0].categorySlug, 'lamp');
   assert.equal(products[0].brandName, 'Maker');
   assert.equal(products[0].variants[0].id, '18446744073709551614');
+  assert.equal(products[0].variants[0].imageUrl, 'images/lamp-black.jpg');
   assert.deepEqual(products[0].uses, ['work']);
 });
 

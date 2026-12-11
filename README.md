@@ -87,7 +87,7 @@ Theo bản cập nhật Nhiệm vụ 1, tạo ảnh AI minh họa, dựng phòng
 | 5 | Backend – Xử lý nghiệp vụ | Node.js + Express.js | Xây dựng máy chủ và API để tiếp nhận yêu cầu từ frontend, xử lý đăng nhập, truy xuất sản phẩm, tạo đơn hàng và lưu cấu hình thiết kế góc làm việc. |
 | 6 | Hệ quản trị cơ sở dữ liệu | MySQL | Lưu trữ tài khoản, danh mục, sản phẩm, giá bán, giỏ hàng, đơn hàng, chi tiết đơn hàng và thông tin thiết kế. |
 | 7 | Thư viện kết nối cơ sở dữ liệu | mysql2 | Kết nối backend Node.js với MySQL, hỗ trợ thực hiện các truy vấn đọc, thêm, sửa và xóa dữ liệu. |
-| 8 | Dịch vụ triển khai cơ sở dữ liệu | Railway – MySQL | Dự kiến sử dụng để triển khai cơ sở dữ liệu trực tuyến. Railway là dịch vụ triển khai, không phải hệ quản trị cơ sở dữ liệu riêng. |
+| 8 | Cơ sở dữ liệu trình bày | MySQL Server 8.0.46 local | Mỗi thành viên chuẩn bị database demo trên máy mình theo [hướng dẫn local](huongdan.md). |
 | 9 | Công nghệ không gian 3D | Three.js | Xây dựng không gian làm việc 3D, hiển thị bàn và phụ kiện, hỗ trợ xoay góc nhìn, lựa chọn vật dụng và thay đổi cách bố trí. |
 | 10 | Quản lý mã nguồn và cộng tác | GitHub | Lưu trữ mã nguồn, quản lý lịch sử commit, theo dõi công việc và hỗ trợ các thành viên phối hợp phát triển dự án. |
 | 11 | Môi trường viết mã | Visual Studio Code | Soạn thảo HTML, CSS, JavaScript và mã backend; quản lý tệp dự án, sử dụng terminal và kiểm tra lỗi. |
@@ -109,6 +109,7 @@ Trách nhiệm và kế hoạch công việc chi tiết nằm trong [PROJECT_PLA
 
 ## 6. Liên kết tài liệu
 
+- [Hướng dẫn cài đặt và chạy local cho nhóm](huongdan.md)
 - [Bảng yêu cầu chức năng](docs/REQUIREMENTS.md)
 - [Kế hoạch dự án](docs/PROJECT_PLAN.md)
 - [QUY ĐỊNH CHUNG CHO DỰ ÁN NHÓM](docs/QUY%20ĐỊNH%20CHUNG.md)

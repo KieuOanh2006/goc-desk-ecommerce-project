@@ -35,6 +35,7 @@ function createProductModel(database = pool) {
                     'sku', priced.sku,
                     'colorName', priced.color_name,
                     'colorHex', priced.color_hex,
+                    'imageUrl', priced.image_url,
                     'price', priced.price,
                     'salePrice', priced.sale_price,
                     'effectivePrice', priced.effective_price,
@@ -43,6 +44,14 @@ function createProductModel(database = pool) {
          FROM (
            SELECT v.id AS variant_id, v.product_id, v.sku, v.color_name, v.color_hex,
                   v.price, v.sale_price, v.stock_quantity,
+                  COALESCE(
+                    (SELECT image.image_url FROM product_images image
+                     WHERE image.product_id = v.product_id AND image.variant_id = v.id
+                     ORDER BY image.is_primary DESC, image.sort_order, image.id LIMIT 1),
+                    (SELECT image.image_url FROM product_images image
+                     WHERE image.product_id = v.product_id AND image.variant_id IS NULL
+                     ORDER BY image.is_primary DESC, image.sort_order, image.id LIMIT 1)
+                  ) AS image_url,
                   CASE WHEN v.sale_price IS NOT NULL
                          AND (v.sale_starts_at IS NULL OR v.sale_starts_at <= CURRENT_TIMESTAMP)
                          AND (v.sale_ends_at IS NULL OR v.sale_ends_at >= CURRENT_TIMESTAMP)
@@ -196,7 +205,7 @@ function createProductModel(database = pool) {
               c.slug AS categorySlug, c.name AS categoryName,
               CAST(p.brand_id AS CHAR) AS brandId, b.slug AS brandSlug, b.name AS brandName,
               p.name, p.slug, p.short_description AS shortDescription,
-              p.description, p.specifications, p.status,
+              p.description, p.specifications, p.warranty_months AS warrantyMonths, p.status,
               CAST(v.id AS CHAR) AS variantId, v.sku,
               v.color_name AS colorName, v.color_hex AS colorHex,
               v.status AS variantStatus, v.price, v.stock_quantity AS stockQuantity,
@@ -241,6 +250,7 @@ function createProductModel(database = pool) {
       shortDescription: rows[0].shortDescription,
       description: rows[0].description,
       specifications: rows[0].specifications,
+      warrantyMonths: Number(rows[0].warrantyMonths || 12),
       useCaseSlugs: Array.isArray(useCaseSlugs) ? useCaseSlugs : [],
       status: rows[0].status,
       imageUrl: rows[0].imageUrl,

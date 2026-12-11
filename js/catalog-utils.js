@@ -11,22 +11,26 @@
 
   function filterProducts(criteria = {}, items = catalog.products) {
     const selected = (values, value) => !values?.length || values.includes(value);
+    const priceMatches = (value) => !criteria.price || criteria.price === 'all'
+      || criteria.price === 'under300' && value < 300000
+      || criteria.price === '300to700' && value >= 300000 && value <= 700000
+      || criteria.price === 'over700' && value > 700000;
     const terms = normalize(criteria.q || '').trim().split(/\s+/).filter(Boolean);
-    const result = items.filter((product) => {
+    const result = items.flatMap((product) => {
       const searchable = normalize([product.name, product.fullName, product.description, product.brandName || product.brand, categoryName(product.category)].join(' '));
-      const priceMatches = !criteria.price || criteria.price === 'all'
-        || criteria.price === 'under300' && product.price < 300000
-        || criteria.price === '300to700' && product.price >= 300000 && product.price <= 700000
-        || criteria.price === 'over700' && product.price > 700000;
-      return terms.every((term) => searchable.includes(term))
-        && selected(criteria.categories, product.category)
-        && selected(criteria.brands, product.brandSlug || product.brand)
-        && (!criteria.colors?.length || product.colors.some((color) => criteria.colors.includes(color.id) || criteria.colors.includes(color.name)))
-        && (!criteria.uses?.length || product.uses.some((use) => criteria.uses.includes(use)))
-        && priceMatches;
+      const matchingVariants = (product.colors?.length ? product.colors : [{ price: product.price }])
+        .filter((color) => (!criteria.colors?.length || criteria.colors.includes(color.id) || criteria.colors.includes(color.name))
+          && priceMatches(Number(color.effectivePrice ?? color.price ?? product.price)));
+      if (!terms.every((term) => searchable.includes(term))
+        || !selected(criteria.categories, product.category)
+        || !selected(criteria.brands, product.brandSlug || product.brand)
+        || (criteria.uses?.length && !product.uses.some((use) => criteria.uses.includes(use)))
+        || matchingVariants.length === 0) return [];
+      const displayPrice = Math.min(...matchingVariants.map((color) => Number(color.effectivePrice ?? color.price ?? product.price)));
+      return [{ ...product, displayPrice }];
     });
-    if (criteria.sort === 'price-asc') result.sort((a, b) => a.price - b.price);
-    if (criteria.sort === 'price-desc') result.sort((a, b) => b.price - a.price);
+    if (criteria.sort === 'price-asc') result.sort((a, b) => a.displayPrice - b.displayPrice);
+    if (criteria.sort === 'price-desc') result.sort((a, b) => b.displayPrice - a.displayPrice);
     if (criteria.sort === 'name') result.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
     return result;
   }
@@ -35,7 +39,7 @@
     return `<article class="product-card" id="card-${escapeHtml(product.id)}"><a class="card-link" href="${escapeHtml(productUrl(product))}">
       <div class="card-image"><img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.fullName)}" width="600" height="600" loading="lazy"><span class="card-arrow" aria-hidden="true">↗</span></div>
       <div class="card-copy"><span class="eyebrow">${escapeHtml(categoryName(product.category))} · ${escapeHtml(product.brandName || product.brand || '')}</span><h3>${escapeHtml(product.name)}</h3>
-      <p class="card-description">${escapeHtml(product.description)}</p><p class="price">${money(product.price)}</p>
+      <p class="card-description">${escapeHtml(product.description)}</p><p class="price">${money(product.displayPrice ?? product.price)}</p>
       <span class="variant">${product.colors.length ? `${product.colors.length} màu để khám phá` : 'Chưa có biến thể đang bán'}</span><span class="card-swatches" aria-hidden="true">${product.colors.map((color) => `<i style="--swatch:${escapeHtml(color.hex)}"></i>`).join('')}</span><span data-cart-product="${escapeHtml(product.id)}"></span></div></a></article>`;
   }
 

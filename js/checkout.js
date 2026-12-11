@@ -191,8 +191,7 @@
       card.append(retry);
     }
     card.append(link);
-    const summary = document.querySelector('.checkout-summary');
-    content.replaceChildren(card, summary);
+    content.replaceChildren(card);
     setStatus(status, paid ? 'Máy chủ xác nhận thanh toán thành công.' : 'Trạng thái lấy từ máy chủ; trang trả về không xác nhận giao dịch.', !paid && failed);
   }
 
