@@ -29,12 +29,17 @@ class Element {
   async fire(name) { await this.events[name]?.({ preventDefault() {}, currentTarget: this }); }
 }
 
-async function accountPage(config, { writeResponse } = {}) {
+async function accountPage(config, { writeResponse, loginResponse } = {}) {
   const nodes = Object.fromEntries([
-    'account-auth', 'account-dashboard', 'register-form', 'register-phone', 'register-name', 'register-email',
+    'account-auth', 'account-dashboard', 'login-form', 'login-status', 'remember-login', 'register-form', 'register-phone', 'register-name', 'register-email',
     'register-password', 'register-confirm', 'register-status', 'resend-verification-form', 'resend-verification-status',
     'admin-login-form', 'admin-login-status',
   ].map((id) => [id, new Element()]));
+  nodes['login-form'].submit = new Element();
+  nodes['login-form'].elements = { identity: new Element(), password: new Element() };
+  nodes['login-form'].elements.identity.value = 'admin@example.com';
+  nodes['login-form'].elements.password.value = 'demo-password';
+  nodes['remember-login'].checked = false;
   nodes['register-phone'].value = '912345678';
   nodes['register-name'].value = 'Member Test';
   nodes['register-email'].value = 'member@example.test';
@@ -73,6 +78,7 @@ async function accountPage(config, { writeResponse } = {}) {
           return { ok: true, payload: { data: { registrationEnabled: await config } } };
         }
         if (path === 'auth/me') return { status: 401, payload: {} };
+        if (path === 'auth/login' && loginResponse) return loginResponse;
         if (writeResponse) return writeResponse;
         return { ok: false, payload: {
           message: 'Đăng ký tạm thời chưa khả dụng.', error: { code: 'PUBLIC_REGISTRATION_DISABLED' },
@@ -118,6 +124,20 @@ test('enabled config preserves registration and verification resend controls', a
   assert.ok(page.nodes['register-form'].controls.every((control) => !control.disabled));
   assert.ok(page.nodes['resend-verification-form'].controls.every((control) => !control.disabled));
   assert.equal(page.document.getElementById('registration-availability-notice').hidden, true);
+});
+
+test('login explains an untrusted origin without mislabeling it as a locked account', async () => {
+  const page = await accountPage(true, {
+    loginResponse: {
+      ok: false, status: 403,
+      payload: { message: 'Nguồn yêu cầu không được phép.', error: { code: 'UNTRUSTED_ORIGIN' } },
+    },
+  });
+
+  await page.nodes['login-form'].fire('submit');
+
+  assert.match(page.nodes['login-status'].textContent, /CLIENT_ORIGIN/);
+  assert.doesNotMatch(page.nodes['login-status'].textContent, /Tài khoản có thể đang bị khóa/);
 });
 
 test('late enabled config preserves loading buttons for registration and verification resend', async () => {

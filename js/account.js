@@ -381,7 +381,9 @@
                     if (response.status === 401) {
                         throw new Error(`${message} Kiểm tra email hoặc số điện thoại, mật khẩu và việc xác minh email; tài khoản bị khóa cũng không thể đăng nhập.`);
                     }
-                    if (response.status === 403) throw new Error(`${message} Tài khoản có thể đang bị khóa hoặc không được phép đăng nhập.`);
+                    if (payload.error?.code === 'UNTRUSTED_ORIGIN') {
+                        throw new Error(`${message} Hãy mở website bằng địa chỉ được cấu hình trong backend/.env (CLIENT_ORIGIN), rồi thử lại.`);
+                    }
                     throw new Error(message);
                 }
 
