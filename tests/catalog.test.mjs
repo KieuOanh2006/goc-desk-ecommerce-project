@@ -44,6 +44,17 @@ export async function run() {
     assert.deepEqual(ids(c.filterProducts({ price: '300to700' }, items)), ['1', '2']);
     assert.deepEqual(ids(c.filterProducts({ price: 'over700' }, items)), ['3']);
   });
+  check('Color and price filters apply to the same variant and show its current price', () => {
+    const items = [{ ...c.products[0], id: 'two-price-variants', price: 100000, colors: [
+      { id: 'black', name: 'Đen', price: 100000 },
+      { id: 'cream', name: 'Kem', price: 800000 },
+    ] }];
+    assert.deepEqual(ids(c.filterProducts({ colors: ['cream'], price: 'under300' }, items)), []);
+    const matching = c.filterProducts({ colors: ['cream'], price: 'over700' }, items);
+    assert.deepEqual(ids(matching), ['two-price-variants']);
+    assert.equal(matching[0].displayPrice, 800000);
+    assert.ok(c.card(matching[0]).includes(c.money(800000)));
+  });
   check('Untrusted review text is escaped', () => assert.equal(c.escapeHtml('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;'));
   const html = Object.fromEntries(await Promise.all(['index.html', 'products.html', 'product-detail.html', 'setup-3d.html'].map(async (file) => [file, await read(file)])));
   check('No duplicate IDs on the four affected pages', () => {

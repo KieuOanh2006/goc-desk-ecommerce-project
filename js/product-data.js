@@ -34,6 +34,7 @@ const products = [
     "description": "Êm ái từng phím gõ",
     "brand": "HyperWork",
     "category": "keyboard",
+    "studioDimensionsMeters": { "width": 0.28, "depth": 0.12, "height": 0.012 },
     "uses": [
       "work",
       "study"
@@ -92,6 +93,7 @@ const products = [
     "description": "Lướt êm, làm việc tập trung",
     "brand": "HyperWork",
     "category": "mouse",
+    "studioDimensionsMeters": { "width": 0.115, "depth": 0.06, "height": 0.042 },
     "uses": [
       "work",
       "study"
@@ -154,6 +156,7 @@ const products = [
     "description": "Ánh sáng cho từng ý tưởng",
     "brand": "HyperWork",
     "category": "lamp",
+    "studioDimensionsMeters": { "width": 0.155, "depth": 0.155, "height": 0.43 },
     "uses": [
       "work",
       "study"
@@ -216,6 +219,7 @@ const products = [
     "description": "Đặt dọc laptop, gọn mặt bàn",
     "brand": "HyperWork",
     "category": "stand",
+    "studioDimensionsMeters": { "width": 0.215, "depth": 0.085, "height": 0.08 },
     "uses": [
       "work",
       "organize"
@@ -270,6 +274,7 @@ const products = [
     "description": "Một bề mặt, nhiều cảm hứng",
     "brand": "HyperWork",
     "category": "pad",
+    "studioDimensionsMeters": { "width": 0.25, "depth": 0.20, "height": 0.004 },
     "uses": [
       "work",
       "study"
@@ -336,6 +341,7 @@ const products = [
     "description": "Thêm khoảng trống để sáng tạo",
     "brand": "HyperWork",
     "category": "organize",
+    "studioDimensionsMeters": { "width": 1.06, "depth": 0.24, "height": 0.124 },
     "uses": [
       "work",
       "organize"
@@ -394,6 +400,7 @@ const products = [
     "description": "Một chỗ riêng cho tai nghe",
     "brand": "HyperWork",
     "category": "organize",
+    "studioDimensionsMeters": { "width": 0.12, "depth": 0.09, "height": 0.265 },
     "uses": [
       "work",
       "organize"
@@ -444,6 +451,7 @@ const products = [
     "description": "Giấu dây gọn, giữ góc thoáng",
     "brand": "HyperWork",
     "category": "organize",
+    "studioDimensionsMeters": { "width": 0.35, "depth": 0.05, "height": 0.032 },
     "uses": [
       "work",
       "organize"

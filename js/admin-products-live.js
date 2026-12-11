@@ -572,6 +572,7 @@
       const assignedUseCases = new Set(product.useCaseSlugs || []);
       Array.from(productForm.elements.useCaseSlugs.options).forEach((option) => { option.selected = assignedUseCases.has(option.value); });
       productForm.elements.shortDescription.value = product.shortDescription || '';
+      productForm.elements.warrantyMonths.value = String(product.warrantyMonths || 12);
       productForm.elements.description.value = product.description || '';
       productForm.elements.specifications.value = specificationsText(product.specifications);
       productForm.elements.imageUrl.value = product.imageUrl || '';
@@ -613,6 +614,7 @@
             name,
             shortDescription: productForm.elements.shortDescription.value.trim(),
             description: productForm.elements.description.value.trim(),
+            warrantyMonths: Number(productForm.elements.warrantyMonths.value),
           }),
         });
         await request(`admin/products/${encodeURIComponent(id)}/classification`, {
@@ -639,6 +641,7 @@
             name, slug, categorySlug,
             shortDescription: productForm.elements.shortDescription.value.trim(),
             description: productForm.elements.description.value.trim(),
+            warrantyMonths: Number(productForm.elements.warrantyMonths.value),
             brandSlug: productForm.elements.brandSlug.value || null,
             useCaseSlugs: Array.from(productForm.elements.useCaseSlugs.selectedOptions, (option) => option.value),
             specifications: readSpecifications(productForm.elements.specifications.value),

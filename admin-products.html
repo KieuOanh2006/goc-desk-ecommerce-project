@@ -67,6 +67,7 @@
           <label>Thương hiệu<select name="brandSlug"><option value="">Không gắn thương hiệu</option></select></label>
           <label class="product-form-wide">Nhu cầu sử dụng<select name="useCaseSlugs" multiple size="4" aria-describedby="product-use-cases-help"></select><small id="product-use-cases-help">Giữ Ctrl hoặc Command để chọn nhiều mục.</small></label>
           <label>Mô tả ngắn<input name="shortDescription" maxlength="500"></label>
+          <label>Thời hạn bảo hành (tháng)<input name="warrantyMonths" type="number" min="1" max="120" step="1" required value="12"></label>
           <label class="product-form-wide">Mô tả<textarea name="description" rows="4" maxlength="16000"></textarea></label>
           <label class="product-form-wide">Thông số kỹ thuật<textarea name="specifications" rows="5" placeholder="Mỗi dòng: Tên thông số | Giá trị"></textarea></label>
           <label class="product-form-wide">Ảnh chung (đường dẫn images/... hoặc HTTPS)<input name="imageUrl" maxlength="1000"></label>
