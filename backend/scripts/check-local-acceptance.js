@@ -7,6 +7,7 @@ const path = require('node:path');
 const pool = require('../src/config/database');
 const app = require('../src/app');
 const { getMigrations } = require('./migrate-database');
+const { pages: expectedFrontendPages } = require('./build-frontend');
 const { createCustomerActivityModel } = require('../src/modules/customer-activity/customer-activity.model');
 const { createSupportRequestsModel } = require('../src/modules/support-requests/support-requests.model');
 
@@ -154,7 +155,7 @@ async function main() {
       console.log(`PASS GET /api/${endpoint}`);
     }
     const pages = fs.readdirSync(path.resolve(__dirname, '../dist/public')).filter((file) => file.endsWith('.html'));
-    assert.equal(pages.length, 21);
+    assert.deepEqual(pages.sort(), [...expectedFrontendPages].sort());
     for (const page of pages) {
       const response = await fetch(`${base}/${page}`);
       assert.equal(response.status, 200, page);
