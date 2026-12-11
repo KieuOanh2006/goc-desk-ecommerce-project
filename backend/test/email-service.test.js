@@ -338,3 +338,28 @@ test('SMTP order confirmation keeps a stable Message-ID and never calls Resend',
     assert.match(sent.text, /GD-100/);
   });
 });
+
+test('newsletter confirmation and campaign emails use the configured Góc Desk sender and include confirmation or unsubscribe links', async () => {
+  await withEnvironment({
+    EMAIL_PROVIDER: 'smtp',
+    SMTP_HOST: 'smtp.example.test', SMTP_PORT: '587', SMTP_SECURE: 'false',
+    SMTP_USER: 'mailer@example.test', SMTP_PASSWORD: 'smtp-test-password',
+    MAIL_FROM: 'Góc Desk <mailer@example.test>',
+    CLIENT_ORIGIN: 'https://gocdesk.example', NODE_ENV: 'production',
+  }, async () => {
+    const originalCreateTransport = nodemailer.createTransport;
+    const sent = [];
+    nodemailer.createTransport = () => ({ async sendMail(message) { sent.push(message); }, close() {} });
+    try {
+      await emailService.sendNewsletterConfirmationEmail({ email: 'member@example.test', token: 'a'.repeat(64) });
+      await emailService.sendNewsletterCampaignEmail({
+        email: 'member@example.test', subject: 'Ý tưởng cho góc học tập', body: 'Một vài gợi ý mới.', unsubscribeToken: 'b'.repeat(64),
+      });
+    } finally { nodemailer.createTransport = originalCreateTransport; }
+    assert.match(sent[0].subject, /^\[Góc Desk\]/);
+    assert.equal(sent[0].text.includes(`newsletter-preferences.html?confirm=${'a'.repeat(64)}`), true);
+    assert.match(sent[1].subject, /Ý tưởng cho góc học tập/);
+    assert.equal(sent[1].text.includes(`newsletter-preferences.html?unsubscribe=${'b'.repeat(64)}`), true);
+    assert.equal(sent[1].to, 'member@example.test');
+  });
+});

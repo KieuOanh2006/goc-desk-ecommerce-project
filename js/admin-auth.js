@@ -11,10 +11,11 @@
         ['customers', { url: 'admin-customers.html', label: 'Khách hàng' }],
         ['staff', { url: 'admin-staff.html', label: 'Nhân viên' }],
         ['content', { url: 'admin-content.html', label: 'Nội dung' }],
+        ['newsletter', { url: 'admin-newsletter.html', label: 'Bản tin email' }],
     ]);
     const roles = new Map([
         ['admin', { home: 'dashboard', label: 'Admin', sections: [...sections.keys()] }],
-        ['product_content_staff', { home: 'products', label: 'Nhân viên sản phẩm và nội dung', sections: ['products', 'reviews', 'content'] }],
+        ['product_content_staff', { home: 'products', label: 'Nhân viên sản phẩm và nội dung', sections: ['products', 'reviews', 'content', 'newsletter'] }],
         ['order_support_staff', { home: 'orders', label: 'Nhân viên hỗ trợ đơn hàng', sections: ['orders', 'support', 'support-requests', 'customers', 'loyalty'] }],
     ]);
     const loginUrl = 'account.html#admin';

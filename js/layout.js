@@ -136,24 +136,31 @@
                     Để lại email để nhận thông tin sản phẩm mới
                     và những ý tưởng dành cho góc riêng.
                 </p>
-                <label class="newsletter-label" for="newsletter-email">Email của bạn</label>
-                <div class="newsletter-input">
-                    <input id="newsletter-email"
-                           type="email"
-                           name="email"
-                           placeholder="Nhập email của bạn"
-                           autocomplete="email"
-                           aria-describedby="newsletter-status">
-                    <button class="newsletter-submit"
-                            type="button"
-                            popovertarget="newsletter-info"
-                            aria-label="Đăng ký nhận tin">
-                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M4 12h15m-6-6 6 6-6 6"/>
-                        </svg>
-                    </button>
-                </div>
-                <p class="newsletter-status" id="newsletter-status">Bản tin sẽ sớm được mở đăng ký.</p>
+                <form class="newsletter-form" id="newsletter-form">
+                    <label class="newsletter-label" for="newsletter-email">Email của bạn</label>
+                    <div class="newsletter-input">
+                        <input id="newsletter-email"
+                               type="email"
+                               name="email"
+                               placeholder="Nhập email của bạn"
+                               autocomplete="email"
+                               maxlength="254"
+                               required
+                               aria-describedby="newsletter-status newsletter-consent">
+                        <button class="newsletter-submit"
+                                type="submit"
+                                aria-label="Đăng ký nhận tin">
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 12h15m-6-6 6 6-6 6"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <label class="newsletter-consent" id="newsletter-consent">
+                        <input type="checkbox" name="consent" required>
+                        <span>Tôi đồng ý nhận email từ Góc Desk và có thể hủy đăng ký bất cứ lúc nào.</span>
+                    </label>
+                    <p class="newsletter-status" id="newsletter-status" role="status" aria-live="polite">Bạn sẽ nhận email để xác nhận đăng ký.</p>
+                </form>
                 <p class="home-footer-social">Facebook · Instagram · TikTok</p>
             </div>
 
@@ -171,11 +178,7 @@
     </div>
 </footer>
 
-<div class="newsletter-feedback" id="newsletter-info" popover>
-    <h3>Cảm ơn bạn đã quan tâm!</h3>
-    <p>Đăng ký nhận bản tin sẽ sớm được mở. Email của bạn chưa được gửi hoặc lưu lại.</p>
-    <button type="button" popovertarget="newsletter-info" popovertargetaction="hide">Đã hiểu</button>
-</div>`;
+`;
 
     /* 2. RENDER — thay slot bằng markup để DOM giống header/footer viết tay
        (header sticky cần nằm trực tiếp trong <body>). */
@@ -249,6 +252,43 @@
         return replaceSlot("#site-footer-slot", footerMarkup(mainId ? `#${mainId}` : "#"));
     }
 
+    function initializeNewsletterForm() {
+        const form = document.querySelector("#newsletter-form");
+        const status = document.querySelector("#newsletter-status");
+        if (!form || !status) return;
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const submit = form.querySelector('button[type="submit"]');
+            const email = String(form.elements.email.value || "").trim();
+            if (!email || !form.elements.consent.checked) return;
+            submit.disabled = true;
+            status.textContent = "Đang gửi yêu cầu đăng ký…";
+            status.classList.remove("is-error");
+            try {
+                if (!window.GocDeskApi) throw new Error("Trang chưa tải được kết nối Backend. Hãy tải lại trang.");
+                const response = await window.GocDeskApi.request("newsletter/subscribe", {
+                    method: "POST",
+                    body: JSON.stringify({ email, consent: true }),
+                });
+                const payload = await window.GocDeskApi.json(response);
+                if (!response.ok) throw new Error(payload.message || "Chưa thể đăng ký nhận tin.");
+                const result = payload.data || {};
+                if (result.alreadySubscribed) {
+                    status.textContent = "Email này đã xác nhận đăng ký nhận tin.";
+                } else if (result.throttled) {
+                    status.textContent = "Email xác nhận vừa được gửi. Hãy kiểm tra hộp thư hoặc thử lại sau một phút.";
+                } else {
+                    status.textContent = "Hãy mở email từ Góc Desk và bấm xác nhận để hoàn tất đăng ký.";
+                }
+                form.elements.email.value = "";
+                form.elements.consent.checked = false;
+            } catch (error) {
+                status.textContent = error.message || "Chưa thể đăng ký nhận tin. Hãy thử lại.";
+                status.classList.add("is-error");
+            } finally { submit.disabled = false; }
+        });
+    }
+
     /* 3. ACTIVE NAVIGATION */
 
     // Trang không có mục menu riêng thì làm sáng mục cha.
@@ -289,6 +329,7 @@
 
     function finish() {
         renderFooter();
+        initializeNewsletterForm();
         renderAnnouncement();
 
         const supportStyle = document.createElement("link");

@@ -131,6 +131,30 @@ function getVerificationUrl() {
   return verificationUrl;
 }
 
+function getNewsletterPreferencesUrl() {
+  const origins = (process.env.CLIENT_ORIGIN || '')
+    .split(',').map((value) => value.trim()).filter(Boolean);
+  const allowedOrigins = [];
+  for (const value of origins) {
+    try {
+      const origin = new URL(value);
+      if (['http:', 'https:'].includes(origin.protocol) && !origin.username && !origin.password) allowedOrigins.push(origin.origin);
+    } catch { /* Invalid client origins cannot be used in an email. */ }
+  }
+  if (!allowedOrigins.length) {
+    const error = createApiError(503, 'EMAIL_SERVICE_UNAVAILABLE', 'Email service is not configured.');
+    error.missing = ['CLIENT_ORIGIN'];
+    throw error;
+  }
+  const url = new URL('/newsletter-preferences.html', allowedOrigins[0]);
+  if (process.env.NODE_ENV === 'production' && url.protocol !== 'https:') {
+    const error = createApiError(503, 'EMAIL_SERVICE_UNAVAILABLE', 'Email service is not configured.');
+    error.missing = ['HTTPS CLIENT_ORIGIN for newsletter links'];
+    throw error;
+  }
+  return url;
+}
+
 function getMailConfiguration() {
   const provider = getEmailProvider();
   if (provider === 'disabled') {
@@ -325,6 +349,50 @@ async function sendOrderConfirmationEmail({ email, fullName, orderNumber, totalA
   });
 }
 
+async function sendNewsletterConfirmationEmail({ email, token }) {
+  const config = getMailConfiguration();
+  const confirmationUrl = getNewsletterPreferencesUrl();
+  confirmationUrl.searchParams.set('confirm', token);
+  await deliverEmail(config, {
+    to: email,
+    subject: `${EMAIL_SUBJECT_PREFIX} Xác nhận đăng ký nhận tin`,
+    text: [
+      'Bạn vừa yêu cầu nhận email cập nhật từ Góc Desk.',
+      '',
+      'Mở trang sau và bấm “Xác nhận đăng ký” để hoàn tất. Liên kết có hiệu lực trong 24 giờ:',
+      confirmationUrl.toString(),
+      '',
+      'Nếu bạn không yêu cầu nhận tin, hãy bỏ qua email này.',
+    ].join('\n'),
+  });
+}
+
+async function sendNewsletterCampaignEmail({ email, subject, body, unsubscribeToken }) {
+  const config = getMailConfiguration();
+  const unsubscribeUrl = getNewsletterPreferencesUrl();
+  unsubscribeUrl.searchParams.set('unsubscribe', unsubscribeToken);
+  await deliverEmail(config, {
+    to: email,
+    subject: `${EMAIL_SUBJECT_PREFIX} ${subject}`,
+    text: [
+      body,
+      '',
+      'Bạn nhận email này vì đã xác nhận đăng ký nhận tin từ Góc Desk.',
+      'Nếu không muốn nhận email tiếp theo, hãy mở liên kết sau và xác nhận hủy đăng ký:',
+      unsubscribeUrl.toString(),
+    ].join('\n'),
+  });
+}
+
+async function sendNewsletterTestEmail({ email, subject, body }) {
+  const config = getMailConfiguration();
+  await deliverEmail(config, {
+    to: email,
+    subject: `${EMAIL_SUBJECT_PREFIX} [Bản gửi thử] ${subject}`,
+    text: [`Đây là email xem trước nội dung bản tin.`, '', body].join('\n'),
+  });
+}
+
 module.exports = {
   assertConfigured,
   createTransport,
@@ -333,9 +401,13 @@ module.exports = {
   getGmailApiConfiguration,
   GMAIL_SEND_SCOPE,
   getMailConfiguration,
+  getNewsletterPreferencesUrl,
   getResendConfiguration,
   getSmtpConfiguration,
   sendOrderConfirmationEmail,
+  sendNewsletterCampaignEmail,
+  sendNewsletterConfirmationEmail,
+  sendNewsletterTestEmail,
   sendStaffInvitationEmail,
   sendPasswordResetEmail,
   sendVerificationEmail,

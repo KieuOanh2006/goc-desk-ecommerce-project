@@ -64,8 +64,8 @@ test('migration versions must be consecutive and non-empty', () => {
 
 test('project migrations preserve numbered schema history and include the approved commerce and support rules', () => {
   const projectMigrations = getMigrations();
-  assert.deepEqual(projectMigrations.map((migration) => migration.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
-  assert.equal(new Set(projectMigrations.map((migration) => migration.checksum)).size, 13);
+  assert.deepEqual(projectMigrations.map((migration) => migration.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  assert.equal(new Set(projectMigrations.map((migration) => migration.checksum)).size, 15);
   assert.match(projectMigrations[1].sql, /order_earn_rate_snapshot BIGINT UNSIGNED NOT NULL DEFAULT 10000/);
   assert.match(projectMigrations[1].sql, /INSERT IGNORE INTO loyalty_rules/);
   assert.match(projectMigrations[2].sql, /CREATE TABLE support_conversations/);
@@ -93,6 +93,17 @@ test('project migrations preserve numbered schema history and include the approv
   assert.match(projectMigrations[11].sql, /description VARCHAR\(500\)/);
   assert.match(projectMigrations[12].sql, /ALTER TABLE user_addresses[\s\S]*MODIFY COLUMN district VARCHAR\(100\) NULL/);
   assert.match(projectMigrations[12].sql, /ALTER TABLE orders[\s\S]*MODIFY COLUMN shipping_district VARCHAR\(100\) NULL/);
+  assert.equal(projectMigrations[13].name, '014_product_warranties.sql');
+  assert.match(projectMigrations[13].sql, /ALTER TABLE products[\s\S]*ADD COLUMN warranty_months SMALLINT UNSIGNED NOT NULL DEFAULT 12/);
+  assert.match(projectMigrations[13].sql, /ALTER TABLE order_items[\s\S]*warranty_months_snapshot SMALLINT UNSIGNED NOT NULL DEFAULT 12/);
+  assert.match(projectMigrations[13].sql, /CREATE TABLE order_item_serials/);
+  assert.match(projectMigrations[13].sql, /UNIQUE KEY uq_order_item_serials_serial \(serial_number\)/);
+  assert.equal(projectMigrations[14].name, '015_newsletter_management.sql');
+  assert.match(projectMigrations[14].sql, /confirmation_token_hash CHAR\(64\)/);
+  assert.match(projectMigrations[14].sql, /UPDATE newsletter_subscriptions SET status = 'unverified', subscribed_at = NULL WHERE status = 'subscribed'/);
+  assert.match(projectMigrations[14].sql, /CREATE TABLE newsletter_unsubscribe_tokens/);
+  assert.match(projectMigrations[14].sql, /CREATE TABLE newsletter_campaigns/);
+  assert.match(projectMigrations[14].sql, /CREATE TABLE newsletter_campaign_recipients/);
 });
 
 test('migration runner applies migrations once and reports the current version', async () => {

@@ -8,7 +8,7 @@ const TABLES = Object.fromEntries(Object.entries({
   categories: 'id parent_category_id name slug description image_url sort_order status',
   brands: 'id name slug status',
   use_cases: 'id name slug description',
-  products: 'id category_id brand_id name slug short_description description specifications status',
+  products: 'id category_id brand_id name slug short_description description specifications warranty_months status',
   product_variants: 'id product_id sku color_name color_hex price sale_price sale_starts_at sale_ends_at stock_quantity status',
   product_images: 'id product_id variant_id image_url alt_text sort_order is_primary',
   product_use_cases: 'product_id use_case_id',

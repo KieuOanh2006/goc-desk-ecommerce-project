@@ -760,6 +760,34 @@ main.wrap,
     font-size: 11px;
 }
 
+.site-shell-footer.home-footer .newsletter-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    color: #d0c2b4;
+    font-size: 11px;
+    line-height: 1.6;
+    cursor: pointer;
+}
+
+.site-shell-footer.home-footer .newsletter-consent input {
+    width: 15px;
+    min-width: 15px;
+    height: 15px;
+    margin: 2px 0 0;
+    accent-color: #e4c9aa;
+}
+
+.site-shell-footer.home-footer .newsletter-status.is-error {
+    color: #ffd0c3;
+}
+
+.site-shell-footer.home-footer .newsletter-submit:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
 .site-shell-footer.home-footer .home-footer-social {
     margin-top: 16px;
     color: #c7b8a9;
