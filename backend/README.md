@@ -1,4 +1,4 @@
-﻿# BACKEND – DEVELOPMENT GUIDELINES
+# BACKEND – DEVELOPMENT GUIDELINES
 
 ## 1. Công nghệ và công cụ sử dụng
 
@@ -66,7 +66,7 @@ BOOTSTRAP_ORDER_STAFF_PASSWORD=
 Các mật khẩu `BOOTSTRAP_*` chỉ cần điền vào `.env` cá nhân nếu database demo
 chưa có ba tài khoản nhân viên. File `.env` nằm ngoài Git.
 
-Khởi tạo schema và dữ liệu mẫu theo [hướng dẫn chạy local](../huongdan.md).
+Khởi tạo schema và dữ liệu mẫu theo [hướng dẫn chạy local](../docs/QUY%20ĐỊNH%20CHUNG.md#hướng-dẫn-cài-đặt-và-chạy-góc-desk-trên-máy-cá-nhân).
 Từ thư mục `backend`, các lệnh chính là:
 
 ```powershell
@@ -175,17 +175,18 @@ hình hoặc dữ liệu riêng.
 
 ### Hosting cho bản demo
 
-Mỗi thành viên chạy Frontend, Backend và MySQL local trên máy mình; không cần
-publish Railway để trình bày. `npm start` tạo artifact trang web rồi Express
-phục vụ giao diện và API cùng origin. Mỗi máy có database, tài khoản và ảnh
-quản trị riêng; Git chỉ chia sẻ source cùng dữ liệu mẫu có sẵn. Xem
-[hướng dẫn local](../huongdan.md) để cài công cụ, tạo database demo và thử
+Mỗi thành viên có thể chạy Frontend, Backend và MySQL local trên máy mình để
+phát triển và kiểm thử. `npm start` tạo artifact trang web rồi Express phục vụ
+giao diện và API cùng origin. Mỗi máy có database, tài khoản và ảnh quản trị
+riêng; Git chỉ chia sẻ source cùng dữ liệu mẫu có sẵn. Xem
+[hướng dẫn local](../docs/QUY%20ĐỊNH%20CHUNG.md#hướng-dẫn-cài-đặt-và-chạy-góc-desk-trên-máy-cá-nhân) để cài công cụ, tạo database demo và thử
 các vai trò.
 
 Để demo qua mạng LAN, đặt `HOST=0.0.0.0` và dùng địa chỉ IP máy chủ làm
 `CLIENT_ORIGIN`; các thiết bị khác truy cập Backend và MySQL đang chạy trên
-máy đó. Gmail SMTP và thông tin database chỉ lưu trong `.env` cá nhân. Các
-tài liệu Railway trước đây không thuộc luồng demo hiện tại.
+máy đó. Gmail SMTP và thông tin database chỉ lưu trong `.env` cá nhân.
+Cấu hình Railway cho bản demo trực tuyến được ghi tại
+[hướng dẫn triển khai](../docs/deployment.md).
 
 ## 2. Phân công nhiệm vụ
 
