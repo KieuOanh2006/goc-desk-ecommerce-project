@@ -76,22 +76,28 @@ Thứ tự triển khai dự kiến: luồng mua hàng → công cụ 3D và lư
 
 Theo bản cập nhật Nhiệm vụ 1, tạo ảnh AI minh họa, dựng phòng từ ảnh thật và AR được cân nhắc cho giai đoạn sau theo thời gian, nguồn lực và kết quả kiểm thử. Nếu tích hợp tạo ảnh, hệ thống sử dụng ảnh chụp bố cục 3D, danh sách sản phẩm và phong cách lựa chọn để tạo ảnh tham khảo. Tìm kiếm bằng ảnh và flash sale nâng cao vẫn nằm ngoài phạm vi phiên bản đầu theo [quy trình nghiệp vụ](docs/business-workflow.md).
 
-## 4. Công nghệ dự kiến
+## 4. Công nghệ và công cụ sử dụng trong dự án Góc Desk
 
 | STT | Hạng mục | Công nghệ | Vai trò và chức năng trong Góc Desk |
 |:---:|---|---|---|
-| 1 | Frontend – Cấu trúc website | HTML5 | Xây dựng cấu trúc các trang như Trang chủ, Danh sách sản phẩm, Chi tiết sản phẩm, Tích điểm, Bảo hành, Tin tức và Thiết kế góc làm việc. |
-| 2 | Frontend – Thiết kế giao diện | CSS3 | Thiết kế màu sắc thương hiệu, font chữ, kích thước, khoảng cách, bố cục, thẻ sản phẩm và hiệu ứng hover; hỗ trợ responsive. |
-| 3 | Frontend – Xử lý tương tác | JavaScript thuần | Xử lý sự kiện người dùng, thao tác với sản phẩm, thay đổi số lượng, cập nhật giỏ hàng và tính tổng tiền phía trình duyệt. |
-| 4 | Công cụ phát triển frontend | Vite | Khởi chạy máy chủ phát triển cục bộ, hỗ trợ cập nhật trang khi mã nguồn thay đổi và đóng gói frontend khi triển khai. |
-| 5 | Backend – Xử lý nghiệp vụ | Node.js + Express.js | Xây dựng máy chủ và API để tiếp nhận yêu cầu từ frontend, xử lý đăng nhập, truy xuất sản phẩm, tạo đơn hàng và lưu cấu hình thiết kế góc làm việc. |
-| 6 | Hệ quản trị cơ sở dữ liệu | MySQL | Lưu trữ tài khoản, danh mục, sản phẩm, giá bán, giỏ hàng, đơn hàng, chi tiết đơn hàng và thông tin thiết kế. |
-| 7 | Thư viện kết nối cơ sở dữ liệu | mysql2 | Kết nối backend Node.js với MySQL, hỗ trợ thực hiện các truy vấn đọc, thêm, sửa và xóa dữ liệu. |
-| 8 | Cơ sở dữ liệu trình bày | MySQL Server 8.0.46 local | Mỗi thành viên chuẩn bị database demo trên máy mình theo [hướng dẫn local](huongdan.md). |
-| 9 | Công nghệ không gian 3D | Three.js | Xây dựng không gian làm việc 3D, hiển thị bàn và phụ kiện, hỗ trợ xoay góc nhìn, lựa chọn vật dụng và thay đổi cách bố trí. |
-| 10 | Quản lý mã nguồn và cộng tác | GitHub | Lưu trữ mã nguồn, quản lý lịch sử commit, theo dõi công việc và hỗ trợ các thành viên phối hợp phát triển dự án. |
-| 11 | Môi trường viết mã | Visual Studio Code | Soạn thảo HTML, CSS, JavaScript và mã backend; quản lý tệp dự án, sử dụng terminal và kiểm tra lỗi. |
-| 12 | Kiểm thử giao diện | Google Chrome | Kiểm tra giao diện, responsive, liên kết và chức năng tương tác; sử dụng Developer Tools để phát hiện lỗi. |
+| 1 | Xây dựng cấu trúc trang web | HTML5 | Tổ chức nội dung trang chủ, danh mục, chi tiết sản phẩm, giỏ hàng, tài khoản, quản trị và trang thiết kế góc làm việc. |
+| 2 | Định dạng giao diện | CSS3 | Định nghĩa màu sắc, kiểu chữ, khoảng cách, bố cục và trạng thái tương tác; hỗ trợ responsive trên máy tính, máy tính bảng và điện thoại. |
+| 3 | Xử lý tương tác trên trình duyệt | JavaScript thuần | Xử lý tìm kiếm, lọc, chọn biến thể, cập nhật giỏ hàng, voucher, tài khoản, studio 3D và các thao tác tương tác. |
+| 4 | Backend và API | Node.js, Express.js | Cung cấp máy chủ và tổ chức các tuyến API cho tài khoản, sản phẩm, giỏ hàng, đơn hàng, thanh toán, loyalty, 3D, đánh giá và hỗ trợ khách hàng. |
+| 5 | Quản trị cơ sở dữ liệu | MySQL | Lưu trữ tài khoản, danh mục, sản phẩm, biến thể, tồn kho, giỏ hàng, đơn hàng, voucher, điểm thưởng, setup 3D và dữ liệu quản trị. |
+| 6 | Kết nối cơ sở dữ liệu | mysql2 | Kết nối Node.js với MySQL, thực hiện truy vấn đọc và ghi dữ liệu đồng thời hỗ trợ pooled connection trong ứng dụng. |
+| 7 | Kiểm tra dữ liệu đầu vào | Zod | Kiểm tra và chuẩn hóa dữ liệu request trước khi xử lý các API nghiệp vụ. |
+| 8 | Xác thực tài khoản | Cookie phiên, Argon2 | Mã hóa mật khẩu bằng Argon2 và xác thực phiên đăng nhập bằng cookie HTTP-only. Middleware kiểm tra đăng nhập, chủ sở hữu dữ liệu và vai trò. |
+| 9 | Tiếp nhận và xử lý tệp tải lên | Multer, Sharp | Multer tiếp nhận tệp upload; Sharp xử lý và tối ưu hình ảnh sản phẩm trước khi lưu hoặc phục vụ trên website. |
+| 10 | Gửi email | Nodemailer, Gmail API | Gửi email xác minh tài khoản và thông báo đơn hàng; ứng dụng hỗ trợ cấu hình SMTP, Gmail API hoặc chế độ tắt email. |
+| 11 | Hiển thị không gian 3D | Three.js | Dựng cảnh góc làm việc, hiển thị bàn và sản phẩm, thay đổi góc nhìn, di chuyển, xoay và xóa vật thể trong studio 3D. |
+| 12 | Thanh toán thử nghiệm | VNPAY Sandbox | Tạo liên kết thanh toán, ký dữ liệu và xử lý kết quả qua return/IPN theo định dạng VNPAY trong môi trường sandbox; giao dịch thật chưa cấu hình. |
+| 13 | Cơ sở dữ liệu demo | MySQL Server 8.0.46 | Mỗi thành viên có thể chạy cơ sở dữ liệu mẫu riêng trên máy theo [hướng dẫn local](docs/QUY%20ĐỊNH%20CHUNG.md#hướng-dẫn-cài-đặt-và-chạy-góc-desk-trên-máy-cá-nhân). |
+| 14 | Triển khai ứng dụng | Railway, Docker | Railway phục vụ bản demo trực tuyến, kết nối MySQL và triển khai ứng dụng từ mã nguồn hoặc Dockerfile. Docker hỗ trợ build, migration và kiểm thử runtime nhất quán. |
+| 15 | Kiểm thử và tự động hóa | Node.js test runner, GitHub Actions | Kiểm thử backend, frontend, migration, API và build trong quá trình phát triển; GitHub Actions hỗ trợ kiểm tra tự động khi thay đổi mã nguồn. |
+| 16 | Quản lý mã nguồn và cộng tác | Git, GitHub | Git ghi lại lịch sử commit; GitHub lưu trữ kho mã nguồn, quản lý Pull Request, Issues và hỗ trợ các thành viên phối hợp phát triển. |
+| 17 | Soạn thảo mã nguồn | Visual Studio Code | Soạn thảo mã HTML, CSS, JavaScript và backend; sử dụng terminal, debug và công cụ kiểm tra mã trong quá trình phát triển. |
+| 18 | Thiết kế và kiểm thử giao diện | Figma, Google Chrome, Chrome DevTools | Figma hỗ trợ phác thảo giao diện và luồng thao tác; Chrome và DevTools kiểm tra responsive, liên kết, CSS và lỗi JavaScript. |
 
 ## 5. Thành viên và vai trò
 
@@ -109,7 +115,7 @@ Trách nhiệm và kế hoạch công việc chi tiết nằm trong [PROJECT_PLA
 
 ## 6. Liên kết tài liệu
 
-- [Hướng dẫn cài đặt và chạy local cho nhóm](huongdan.md)
+- [Hướng dẫn cài đặt và chạy local cho nhóm](docs/QUY%20ĐỊNH%20CHUNG.md#hướng-dẫn-cài-đặt-và-chạy-góc-desk-trên-máy-cá-nhân)
 - [Bảng yêu cầu chức năng](docs/REQUIREMENTS.md)
 - [Kế hoạch dự án](docs/PROJECT_PLAN.md)
 - [QUY ĐỊNH CHUNG CHO DỰ ÁN NHÓM](docs/QUY%20ĐỊNH%20CHUNG.md)

@@ -1,8 +1,8 @@
-# Railway internal demo release
+# Railway demo release
 
-> **Không thuộc luồng trình bày hiện tại.** Nhóm đã chuyển sang chạy frontend,
-> backend và MySQL local trên máy từng thành viên. Dùng [hướng dẫn local](../huongdan.md)
-> để chuẩn bị bản demo; nội dung Railway bên dưới được giữ làm ghi chép cũ.
+Tài liệu này mô tả cấu hình và quy trình để triển khai Góc Desk trực tuyến trên
+Railway. Thành viên vẫn có thể chạy frontend, backend và MySQL local theo
+[hướng dẫn local](QUY%20ĐỊNH%20CHUNG.md#hướng-dẫn-cài-đặt-và-chạy-góc-desk-trên-máy-cá-nhân).
 
 Release source is `main` after leader review/merge. PR #20 merged at
 `4541fa253ed900fb0514021b0224570bfb71384c`; subsequent release-preparation
