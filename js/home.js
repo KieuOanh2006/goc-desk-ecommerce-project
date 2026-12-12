@@ -46,16 +46,44 @@
 
         let currentIndex = 0;
         let timer = null;
+        let scrollAnimation = null;
+        let messageDuration = 3000;
+
+        const fitMessage = () => {
+            scrollAnimation?.cancel();
+            const viewport = messageElement.parentElement;
+            messageElement.style.fontSize = '';
+            // Khi thiết bị tắt chuyển động, thu chữ vừa dòng thay vì cắt nội dung.
+            if (reduceMotion && messageElement.scrollWidth > viewport.clientWidth) {
+                const fontSize = parseFloat(getComputedStyle(messageElement).fontSize);
+                messageElement.style.fontSize = `${fontSize * viewport.clientWidth / messageElement.scrollWidth * 0.98}px`;
+            }
+            const distance = Math.max(0, messageElement.scrollWidth - viewport.clientWidth);
+            viewport.classList.toggle('is-overflowing', distance > 0);
+            const travelTime = distance / 25 * 1000;
+            messageDuration = distance > 0 ? travelTime + 3200 : 3000;
+            if (distance > 0 && !reduceMotion) {
+                scrollAnimation = messageElement.animate([
+                    { transform: 'translateX(0)', offset: 0 },
+                    { transform: 'translateX(0)', offset: 1200 / messageDuration },
+                    { transform: `translateX(-${distance}px)`, offset: (travelTime + 1200) / messageDuration },
+                    { transform: `translateX(-${distance}px)`, offset: 1 }
+                ], { duration: messageDuration, fill: 'forwards' });
+            }
+        };
 
         const stop = () => {
-            window.clearInterval(timer);
+            window.clearTimeout(timer);
             timer = null;
+            scrollAnimation?.pause();
         };
 
         const start = () => {
             if (reduceMotion || document.hidden || timer) return;
 
-            timer = window.setInterval(() => {
+            scrollAnimation?.play();
+            timer = window.setTimeout(() => {
+                timer = null;
                 currentIndex = (currentIndex + 1) % messages.length;
 
                 messageElement.classList.add('is-changing');
@@ -63,9 +91,11 @@
                 window.setTimeout(() => {
                     messageElement.textContent = messages[currentIndex];
                     messageElement.classList.remove('is-changing');
+                    fitMessage();
+                    start();
                 }, 180);
 
-            }, 3000);
+            }, messageDuration);
         };
 
         announcement.addEventListener('mouseenter', stop);
@@ -86,7 +116,18 @@
             }
         });
 
+        new ResizeObserver(() => {
+            stop();
+            fitMessage();
+            start();
+        }).observe(messageElement.parentElement);
+        fitMessage();
         start();
+        document.fonts.ready.then(() => {
+            stop();
+            fitMessage();
+            start();
+        });
     };
 
 

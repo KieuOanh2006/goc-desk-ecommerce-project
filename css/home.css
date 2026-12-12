@@ -543,7 +543,8 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    height: 486px;
+    height: auto;
+    padding-bottom: 14px;
     overflow: hidden;
     border: 1px solid #ded6ca;
     border-radius: 12px;
@@ -594,7 +595,8 @@
 }
 
 .home-page .arrival-card h3 {
-    flex-grow: 1;
+    flex-grow: 0;
+    min-height: 2.9em;
     overflow-wrap: anywhere;
     margin: 0 14px 6px;
     color: var(--gd-brown, #4e3b2e);
@@ -606,10 +608,29 @@
 .home-page .arrival-card h3 a:hover { color: #9a633f; }
 
 .home-page .arrival-price {
-    margin: 0 14px;
+    margin: 8px 14px 0;
     color: #9a5739;
     font-size: 16px;
     font-weight: 700;
+}
+
+.home-page .arrival-card .text-light-desc {
+    margin: 0 14px;
+    color: var(--gd-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.home-page .arrival-card .text-light-desc:empty {
+    display: none;
+}
+
+.home-page #recommendation-products .arrival-card h3 {
+    min-height: 0;
+}
+
+.home-page .arrival-card .card-add-to-cart {
+    margin: 12px 14px 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

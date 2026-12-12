@@ -14,7 +14,7 @@
        <div id="site-footer-slot"></div>
 
    Không dùng fetch nên chạy được cả khi mở file trực tiếp (file://).
-   Thông báo là popup nổi (không chiếm chỗ trong header), chỉ hiện khi
+   Thông báo nằm trên cùng trong header, chỉ hiện khi
    <body> có class "home-page"; hiệu ứng chạy chữ do js/home.js đảm nhiệm.
    ========================================================= */
 
@@ -27,15 +27,9 @@
 <aside class="site-announcement"
        data-home-announcement
        aria-label="Thông điệp từ Góc Desk">
-    <span class="site-announcement-icon" aria-hidden="true">✦</span>
-    <p class="site-announcement-message"
-       data-announcement-message
-       aria-live="off">Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn</p>
-    <button type="button" class="site-announcement-close" aria-label="Đóng thông báo">
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 6 12 12M18 6 6 18"/>
-        </svg>
-    </button>
+    <p class="site-announcement-message" aria-live="off">
+        <span class="site-announcement-copy" data-announcement-message>Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn</span>
+    </p>
 </aside>`;
 
     const headerMarkup = () => `
@@ -196,54 +190,12 @@
         return replaceSlot("#site-header-slot", headerMarkup());
     }
 
-    /* Popup thông báo: đóng rồi thì không hiện lại trong phiên này.
-       Trên điện thoại tự ẩn sau vài giây để không che nút ở đầu trang. */
-
-    const announcementKey = "goc-desk:announcement-closed";
-    const autoHideQuery = "(max-width: 640px)";
-    const autoHideDelay = 6000;
-
-    function hideAnnouncement(announcement) {
-        if (!announcement.isConnected) return;
-
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            announcement.remove();
-            return;
-        }
-
-        // Gỡ sau khi hiệu ứng 240ms kết thúc; không dựa vào animationend
-        // vì sự kiện này không phát khi trình duyệt tạm dừng hiệu ứng.
-        announcement.classList.add("is-leaving");
-        window.setTimeout(() => announcement.remove(), 300);
-    }
-
+    /* Thanh thông báo luôn hiển thị trên header trang chủ. */
     function renderAnnouncement() {
         if (!document.body.classList.contains("home-page")) return;
-
-        try {
-            if (sessionStorage.getItem(announcementKey)) return;
-        } catch (_) {
-            // Không đọc được storage thì vẫn hiện thông báo.
-        }
-
-        document.body.insertAdjacentHTML("beforeend", announcementMarkup);
-
-        const announcement = document.body.lastElementChild;
-
-        announcement.querySelector(".site-announcement-close")
-            .addEventListener("click", () => {
-                announcement.remove();
-
-                try {
-                    sessionStorage.setItem(announcementKey, "1");
-                } catch (_) {
-                    // Chỉ ẩn trong lần xem này.
-                }
-            });
-
-        if (window.matchMedia(autoHideQuery).matches) {
-            window.setTimeout(() => hideAnnouncement(announcement), autoHideDelay);
-        }
+        const header = document.querySelector(".site-shell-header");
+        if (!header) return;
+        header.insertAdjacentHTML("afterbegin", announcementMarkup);
     }
 
     function renderFooter() {
@@ -324,13 +276,13 @@
     /* 4. KHỞI TẠO */
 
     if (renderHeader()) {
+        renderAnnouncement();
         setActiveNavigation();
     }
 
     function finish() {
         renderFooter();
         initializeNewsletterForm();
-        renderAnnouncement();
 
         const supportStyle = document.createElement("link");
         supportStyle.rel = "stylesheet";
