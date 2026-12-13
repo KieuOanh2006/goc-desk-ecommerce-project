@@ -2321,7 +2321,7 @@
     setStatus('Đang tải thư viện để mở không gian 3D…', 'info');
     const script = document.createElement('script');
     script.src = 'js/vendor/three/three.min.js';
-    script.integrity = 'sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq';
+    script.integrity = 'sha384-85KvXfAnCDQI4OxlvOG5N9qx/6Tc8R9ecaPm2Q+joH0yUEHYIixBgE3sgWavVemK';
     script.crossOrigin = 'anonymous';
     script.referrerPolicy = 'no-referrer';
     script.async = true;
