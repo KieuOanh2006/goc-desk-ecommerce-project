@@ -1,7 +1,7 @@
 /* ==========================================================================
    GÓC DESK — HOMEPAGE INTERACTIONS
-   1. Announcement ticker
-   2. Promotional banner carousel
+   1. Promotional banner carousel
+   2. Studio carousel
    ========================================================================== */
 
 (() => {
@@ -11,128 +11,10 @@
         '(prefers-reduced-motion: reduce)'
     ).matches;
 
-    let announcementInitialized = false;
     let carouselInitialized = false;
 
     /* --------------------------------------------------------
-       1. THANH SLOGAN / THÔNG BÁO
-       Chờ header component tải xong mới khởi tạo.
-    -------------------------------------------------------- */
-
-    const initAnnouncement = () => {
-        if (
-            announcementInitialized ||
-            !document.body.classList.contains('home-page')
-        ) return;
-
-        const announcement = document.querySelector(
-            '[data-home-announcement]'
-        );
-
-        const messageElement = announcement?.querySelector(
-            '[data-announcement-message]'
-        );
-
-        if (!announcement || !messageElement) return;
-
-        announcementInitialized = true;
-
-        const messages = [
-            'Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn',
-            'Gợi ý sản phẩm cho góc học tập và làm việc',
-            'Sắp xếp góc học tập, làm việc theo cách của riêng bạn',
-            'Trải nghiệm thiết kế góc 3D miễn phí cùng Góc Desk'
-        ];
-
-        let currentIndex = 0;
-        let timer = null;
-        let scrollAnimation = null;
-        let messageDuration = 3000;
-
-        const fitMessage = () => {
-            scrollAnimation?.cancel();
-            const viewport = messageElement.parentElement;
-            messageElement.style.fontSize = '';
-            // Khi thiết bị tắt chuyển động, thu chữ vừa dòng thay vì cắt nội dung.
-            if (reduceMotion && messageElement.scrollWidth > viewport.clientWidth) {
-                const fontSize = parseFloat(getComputedStyle(messageElement).fontSize);
-                messageElement.style.fontSize = `${fontSize * viewport.clientWidth / messageElement.scrollWidth * 0.98}px`;
-            }
-            const distance = Math.max(0, messageElement.scrollWidth - viewport.clientWidth);
-            viewport.classList.toggle('is-overflowing', distance > 0);
-            const travelTime = distance / 25 * 1000;
-            messageDuration = distance > 0 ? travelTime + 3200 : 3000;
-            if (distance > 0 && !reduceMotion) {
-                scrollAnimation = messageElement.animate([
-                    { transform: 'translateX(0)', offset: 0 },
-                    { transform: 'translateX(0)', offset: 1200 / messageDuration },
-                    { transform: `translateX(-${distance}px)`, offset: (travelTime + 1200) / messageDuration },
-                    { transform: `translateX(-${distance}px)`, offset: 1 }
-                ], { duration: messageDuration, fill: 'forwards' });
-            }
-        };
-
-        const stop = () => {
-            window.clearTimeout(timer);
-            timer = null;
-            scrollAnimation?.pause();
-        };
-
-        const start = () => {
-            if (reduceMotion || document.hidden || timer) return;
-
-            scrollAnimation?.play();
-            timer = window.setTimeout(() => {
-                timer = null;
-                currentIndex = (currentIndex + 1) % messages.length;
-
-                messageElement.classList.add('is-changing');
-
-                window.setTimeout(() => {
-                    messageElement.textContent = messages[currentIndex];
-                    messageElement.classList.remove('is-changing');
-                    fitMessage();
-                    start();
-                }, 180);
-
-            }, messageDuration);
-        };
-
-        announcement.addEventListener('mouseenter', stop);
-        announcement.addEventListener('mouseleave', start);
-        announcement.addEventListener('focusin', stop);
-
-        announcement.addEventListener('focusout', event => {
-            if (!announcement.contains(event.relatedTarget)) {
-                start();
-            }
-        });
-
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                stop();
-            } else {
-                start();
-            }
-        });
-
-        new ResizeObserver(() => {
-            stop();
-            fitMessage();
-            start();
-        }).observe(messageElement.parentElement);
-        fitMessage();
-        start();
-        document.fonts.ready.then(() => {
-            stop();
-            fitMessage();
-            start();
-        });
-    };
-
-
-    /* --------------------------------------------------------
-       2. BANNER PHỤ CAROUSEL
+       1. BANNER PHỤ CAROUSEL
     -------------------------------------------------------- */
 
     const initPromoCarousel = () => {
@@ -337,7 +219,7 @@
 
 
     /* --------------------------------------------------------
-       3. KHÔNG GIAN LÀM VIỆC — CAROUSEL
+       2. KHÔNG GIAN LÀM VIỆC — CAROUSEL
     -------------------------------------------------------- */
 
     const initStudioCarousel = () => {
@@ -757,7 +639,7 @@
 
 
     /* --------------------------------------------------------
-       4. KHỞI TẠO TRANG CHỦ
+       3. KHỞI TẠO TRANG CHỦ
     -------------------------------------------------------- */
 
     const initHomepage = () => {
@@ -769,13 +651,7 @@
         initPromoCarousel();
 
         initStudioCarousel();
-
-        // Thử khởi tạo thông báo nếu header đã có.
-        initAnnouncement();
     };
-
-    // Header tải xong thì khởi tạo thanh thông báo.
-    document.addEventListener('site-shell:loaded', initAnnouncement);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initHomepage, {

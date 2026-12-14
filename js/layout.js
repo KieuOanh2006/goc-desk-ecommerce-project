@@ -14,8 +14,7 @@
        <div id="site-footer-slot"></div>
 
    Không dùng fetch nên chạy được cả khi mở file trực tiếp (file://).
-   Thông báo nằm trên cùng trong header, chỉ hiện khi
-   <body> có class "home-page"; hiệu ứng chạy chữ do js/home.js đảm nhiệm.
+   Thanh thông báo nằm trên cùng trong header dùng chung.
    ========================================================= */
 
 (() => {
@@ -23,17 +22,13 @@
 
     /* 1. MARKUP */
 
-    const announcementMarkup = `
-<aside class="site-announcement"
-       data-home-announcement
-       aria-label="Thông điệp từ Góc Desk">
-    <p class="site-announcement-message" aria-live="off">
-        <span class="site-announcement-copy" data-announcement-message>Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn</span>
-    </p>
-</aside>`;
-
     const headerMarkup = () => `
 <header class="site-header site-shell-header home-site-header">
+    <aside class="site-announcement" aria-label="Thông điệp từ Góc Desk">
+        <p class="site-announcement-message" aria-live="off">
+            <span class="site-announcement-copy">Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn</span>
+        </p>
+    </aside>
     <div class="container">
         <div class="header-top">
             <a href="index.html" class="brand-logo" aria-label="Góc Desk — Trang chủ">
@@ -190,12 +185,104 @@
         return replaceSlot("#site-header-slot", headerMarkup());
     }
 
-    /* Thanh thông báo luôn hiển thị trên header trang chủ. */
-    function renderAnnouncement() {
-        if (!document.body.classList.contains("home-page")) return;
-        const header = document.querySelector(".site-shell-header");
-        if (!header) return;
-        header.insertAdjacentHTML("afterbegin", announcementMarkup);
+    function initializeAnnouncement() {
+        const announcement = document.querySelector(".site-shell-header > .site-announcement");
+        const messageElement = announcement?.querySelector(".site-announcement-copy");
+        if (!announcement || !messageElement) return;
+
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        const messages = [
+            messageElement.textContent,
+            'Gợi ý sản phẩm cho góc học tập và làm việc',
+            'Sắp xếp góc học tập, làm việc theo cách của riêng bạn',
+            'Trải nghiệm thiết kế góc 3D miễn phí cùng Góc Desk'
+        ];
+
+        let currentIndex = 0;
+        let timer = null;
+        let scrollAnimation = null;
+        let messageDuration = 3000;
+
+        const fitMessage = () => {
+            scrollAnimation?.cancel();
+            const viewport = messageElement.parentElement;
+            messageElement.style.fontSize = '';
+            // Khi thiết bị tắt chuyển động, thu chữ vừa dòng thay vì cắt nội dung.
+            if (reduceMotion && messageElement.scrollWidth > viewport.clientWidth) {
+                const fontSize = parseFloat(getComputedStyle(messageElement).fontSize);
+                messageElement.style.fontSize = `${fontSize * viewport.clientWidth / messageElement.scrollWidth * 0.98}px`;
+            }
+            const distance = Math.max(0, messageElement.scrollWidth - viewport.clientWidth);
+            viewport.classList.toggle('is-overflowing', distance > 0);
+            const travelTime = distance / 25 * 1000;
+            messageDuration = distance > 0 ? travelTime + 3200 : 3000;
+            if (distance > 0 && !reduceMotion) {
+                scrollAnimation = messageElement.animate([
+                    { transform: 'translateX(0)', offset: 0 },
+                    { transform: 'translateX(0)', offset: 1200 / messageDuration },
+                    { transform: `translateX(-${distance}px)`, offset: (travelTime + 1200) / messageDuration },
+                    { transform: `translateX(-${distance}px)`, offset: 1 }
+                ], { duration: messageDuration, fill: 'forwards' });
+            }
+        };
+
+        const stop = () => {
+            window.clearTimeout(timer);
+            timer = null;
+            scrollAnimation?.pause();
+        };
+
+        const start = () => {
+            if (reduceMotion || document.hidden || timer) return;
+
+            scrollAnimation?.play();
+            timer = window.setTimeout(() => {
+                timer = null;
+                currentIndex = (currentIndex + 1) % messages.length;
+
+                messageElement.classList.add('is-changing');
+
+                window.setTimeout(() => {
+                    messageElement.textContent = messages[currentIndex];
+                    messageElement.classList.remove('is-changing');
+                    fitMessage();
+                    start();
+                }, 180);
+
+            }, messageDuration);
+        };
+
+        announcement.addEventListener('mouseenter', stop);
+        announcement.addEventListener('mouseleave', start);
+        announcement.addEventListener('focusin', stop);
+
+        announcement.addEventListener('focusout', event => {
+            if (!announcement.contains(event.relatedTarget)) {
+                start();
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                stop();
+            } else {
+                start();
+            }
+        });
+
+        new ResizeObserver(() => {
+            stop();
+            fitMessage();
+            start();
+        }).observe(messageElement.parentElement);
+        fitMessage();
+        start();
+        document.fonts.ready.then(() => {
+            stop();
+            fitMessage();
+            start();
+        });
     }
 
     function renderFooter() {
@@ -276,11 +363,11 @@
     /* 4. KHỞI TẠO */
 
     if (renderHeader()) {
-        renderAnnouncement();
         setActiveNavigation();
     }
 
     function finish() {
+        initializeAnnouncement();
         renderFooter();
         initializeNewsletterForm();
 
@@ -293,7 +380,7 @@
         supportScript.defer = true;
         document.body.append(supportScript);
 
-        // Giữ sự kiện cũ cho js/cart-badge.js, js/home.js...
+        // Giữ sự kiện cũ cho các script dùng layout chung
         document.dispatchEvent(new CustomEvent("site-shell:loaded"));
     }
 
