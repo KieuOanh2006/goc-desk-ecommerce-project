@@ -141,7 +141,7 @@ main.wrap,
     backdrop-filter: none;
 }
 
-/* Thanh thông báo trang chủ, nằm trên logo và menu. */
+/* Thanh thông báo dùng chung, nằm trên logo và menu. */
 
 .site-announcement {
     display: grid;
