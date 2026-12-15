@@ -119,9 +119,11 @@
                 ></span>
                 <div>
                   <h2 id="gd-coupon-heading">Một chút ưu đãi cho bạn</h2>
-                  <p>Nhập mã ưu đãi trước khi đặt hàng.</p>
+                  <p>Chọn ưu đãi phù hợp hoặc nhập mã để xem mức giảm tạm tính.</p>
                 </div>
               </div>
+              <div id="gd-voucher-list" class="gd-voucher-list" aria-live="polite"></div>
+              <p id="gd-voucher-status" class="gd-voucher-status" role="status" aria-live="polite"></p>
             </section>
             <p class="gd-demo-note" id="gd-demo-note">
               Giá và tồn kho được xác minh lại khi đặt hàng. Đăng nhập để đồng bộ giỏ và tiếp tục thanh toán COD.
@@ -152,12 +154,13 @@
                 <label class="gd-sr-only" for="gd-coupon-input">Mã ưu đãi</label
                 ><input
                   id="gd-coupon-input"
-                  disabled
                   type="text"
                   placeholder="Nhập mã ưu đãi"
-                  maxlength="24"
-                  aria-describedby="gd-demo-note"
-                /><button type="button" disabled>Áp dụng</button>
+                  maxlength="60"
+                  autocomplete="off"
+                  aria-describedby="gd-voucher-status"
+                /><button id="gd-coupon-apply" type="button">Áp dụng</button>
+                <button id="gd-coupon-clear" type="button" hidden>Bỏ mã</button>
               </div>
               <div class="gd-total">
                 <dt>Tổng tạm tính</dt>

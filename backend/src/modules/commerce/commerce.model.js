@@ -117,6 +117,27 @@ function createCommerceModel(database = pool) {
     }));
   }
 
+  async function listPublicVouchers() {
+    const [rows] = await database.execute(
+      `SELECT id, code, name, description, discount_type, discount_value, minimum_order_amount,
+        maximum_discount_amount, valid_until
+       FROM vouchers WHERE is_public = TRUE AND status = 'active'
+         AND valid_from <= CURRENT_TIMESTAMP AND valid_until >= CURRENT_TIMESTAMP
+         AND (total_usage_limit IS NULL OR total_usage_limit > (
+           SELECT COUNT(*) FROM voucher_usages vu
+           WHERE vu.voucher_id = vouchers.id AND vu.status = 'used'
+         ))
+       ORDER BY valid_until ASC, id ASC`,
+    );
+    return rows.map((row) => ({
+      id: String(row.id), code: row.code, name: row.name, description: row.description,
+      discountType: row.discount_type, discountValue: String(row.discount_value),
+      minimumOrderAmount: String(row.minimum_order_amount),
+      maximumDiscountAmount: row.maximum_discount_amount == null ? null : String(row.maximum_discount_amount),
+      validUntil: row.valid_until,
+    }));
+  }
+
   async function createVoucher(input) {
     if (!hasValidRange(input.validFrom, input.validUntil)) return { error: 'INVALID_VALIDITY_RANGE' };
     try {
@@ -251,7 +272,7 @@ function createCommerceModel(database = pool) {
 
   return {
     createReward, createShippingRate, createVoucher, listRewards, listShippingRates,
-    listVouchers, updateReward, updateShippingRate, updateVoucher,
+    listPublicVouchers, listVouchers, updateReward, updateShippingRate, updateVoucher,
   };
 }
 

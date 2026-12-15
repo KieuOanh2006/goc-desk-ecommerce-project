@@ -88,6 +88,94 @@ function formatVnpayDate(value) {
 function createOrdersModel(database = pool, { createOrderNumber = () => (
   'GD' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(5).toString('hex').toUpperCase()
 ) } = {}) {
+  async function calculateVoucher(executor, userId, subtotalMinor, voucherCode, { lock = false } = {}) {
+    if (!voucherCode) return { voucher: null, userVoucherId: null, discountMinor: 0n };
+    const lockSuffix = lock ? ' FOR UPDATE' : '';
+    const [voucherRows] = await executor.execute(
+      'SELECT id, code, name, description, discount_type, discount_value, minimum_order_amount, '
+      + 'maximum_discount_amount, valid_from, valid_until, total_usage_limit, per_user_usage_limit, is_public, status '
+      + 'FROM vouchers WHERE code = ? AND status = ? '
+      + 'AND valid_from <= CURRENT_TIMESTAMP AND valid_until >= CURRENT_TIMESTAMP LIMIT 1' + lockSuffix,
+      [voucherCode.trim().toUpperCase(), 'active'],
+    );
+    const voucher = voucherRows[0];
+    if (!voucher) return { error: 'VOUCHER_UNAVAILABLE' };
+    if (subtotalMinor < moneyToMinor(voucher.minimum_order_amount)) {
+      return { error: 'VOUCHER_MINIMUM_NOT_MET', minimumOrderAmount: String(voucher.minimum_order_amount) };
+    }
+
+    const [totalUses] = await executor.execute(
+      'SELECT COUNT(*) AS usage_count FROM voucher_usages WHERE voucher_id = ? AND status = ?',
+      [voucher.id, 'used'],
+    );
+    if (voucher.total_usage_limit != null && Number(totalUses[0]?.usage_count || 0) >= Number(voucher.total_usage_limit)) {
+      return { error: 'VOUCHER_USAGE_LIMIT' };
+    }
+    if (voucher.per_user_usage_limit != null) {
+      const [userUses] = await executor.execute(
+        'SELECT COUNT(*) AS usage_count FROM voucher_usages vu JOIN orders o ON o.id = vu.order_id '
+        + 'WHERE vu.voucher_id = ? AND vu.status = ? AND o.user_id = ?',
+        [voucher.id, 'used', userId],
+      );
+      if (Number(userUses[0]?.usage_count || 0) >= Number(voucher.per_user_usage_limit)) {
+        return { error: 'VOUCHER_USER_LIMIT' };
+      }
+    }
+
+    let userVoucherId = null;
+    if (!voucher.is_public) {
+      const [issuedRows] = await executor.execute(
+        'SELECT id, expires_at FROM user_vouchers WHERE user_id = ? AND voucher_id = ? AND status = ? '
+        + 'AND (expires_at IS NULL OR expires_at >= CURRENT_TIMESTAMP) LIMIT 1' + lockSuffix,
+        [userId, voucher.id, 'available'],
+      );
+      if (!issuedRows[0]) return { error: 'VOUCHER_NOT_ISSUED' };
+      userVoucherId = String(issuedRows[0].id);
+    }
+
+    let discountMinor = voucher.discount_type === 'percent'
+      ? subtotalMinor * moneyToMinor(voucher.discount_value) / 10000n
+      : moneyToMinor(voucher.discount_value);
+    if (voucher.maximum_discount_amount != null) {
+      const capMinor = moneyToMinor(voucher.maximum_discount_amount);
+      if (discountMinor > capMinor) discountMinor = capMinor;
+    }
+    if (discountMinor > subtotalMinor) discountMinor = subtotalMinor;
+    return { voucher, userVoucherId, discountMinor };
+  }
+
+  async function previewVoucher(userId, voucherCode) {
+    const [members] = await database.execute(
+      'SELECT id FROM users WHERE id = ? AND role = ? AND account_status = ? LIMIT 1',
+      [userId, 'member', 'active'],
+    );
+    if (!members[0]) return { error: 'MEMBER_NOT_FOUND' };
+    const [rows] = await database.execute(
+      'SELECT ci.quantity, pv.stock_quantity, pv.status AS variant_status, p.status AS product_status, '
+      + 'CASE WHEN pv.sale_price IS NOT NULL '
+      + 'AND (pv.sale_starts_at IS NULL OR pv.sale_starts_at <= CURRENT_TIMESTAMP) '
+      + 'AND (pv.sale_ends_at IS NULL OR pv.sale_ends_at >= CURRENT_TIMESTAMP) '
+      + 'THEN pv.sale_price ELSE pv.price END AS unit_price '
+      + 'FROM cart_items ci JOIN product_variants pv ON pv.id = ci.variant_id '
+      + 'JOIN products p ON p.id = pv.product_id WHERE ci.user_id = ? ORDER BY pv.id ASC',
+      [userId],
+    );
+    if (!rows.length) return { error: 'CART_EMPTY' };
+    let subtotalMinor = 0n;
+    for (const row of rows) {
+      if (row.product_status !== 'active' || row.variant_status !== 'active') return { error: 'CART_ITEM_UNAVAILABLE' };
+      if (Number(row.quantity) > Number(row.stock_quantity)) return { error: 'INSUFFICIENT_STOCK' };
+      subtotalMinor += moneyToMinor(row.unit_price) * BigInt(row.quantity);
+    }
+    const result = await calculateVoucher(database, userId, subtotalMinor, voucherCode);
+    if (result.error) return result;
+    return {
+      subtotalAmount: minorToMoney(subtotalMinor),
+      voucherDiscountAmount: minorToMoney(result.discountMinor),
+      payableSubtotalAmount: minorToMoney(subtotalMinor - result.discountMinor),
+      voucher: { code: result.voucher.code, name: result.voucher.name },
+    };
+  }
   function quoteRequestHash(input) {
     return crypto.createHash('sha256').update(JSON.stringify({
       shippingRateId: String(input.shippingRateId),
@@ -466,64 +554,10 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
       }
     }
 
-    let voucher = null;
-    let userVoucherId = null;
-    let voucherDiscountMinor = 0n;
-    const voucherCode = input.voucherCode?.trim().toUpperCase();
-    if (voucherCode) {
-      const [voucherRows] = await executor.execute(
-        'SELECT id, code, name, description, discount_type, discount_value, minimum_order_amount, '
-        + 'maximum_discount_amount, valid_from, valid_until, total_usage_limit, per_user_usage_limit, is_public, status '
-        + 'FROM vouchers WHERE code = ? AND status = ? '
-        + 'AND valid_from <= CURRENT_TIMESTAMP AND valid_until >= CURRENT_TIMESTAMP LIMIT 1' + lockSuffix,
-        [voucherCode, 'active'],
-      );
-      voucher = voucherRows[0];
-      if (!voucher) {
-        return { error: 'VOUCHER_UNAVAILABLE' };
-      }
-      if (subtotalMinor < moneyToMinor(voucher.minimum_order_amount)) {
-        return { error: 'VOUCHER_MINIMUM_NOT_MET', minimumOrderAmount: String(voucher.minimum_order_amount) };
-      }
-
-      const [totalUses] = await executor.execute(
-        'SELECT COUNT(*) AS usage_count FROM voucher_usages WHERE voucher_id = ? AND status = ?',
-        [voucher.id, 'used'],
-      );
-      if (voucher.total_usage_limit != null && Number(totalUses[0]?.usage_count || 0) >= Number(voucher.total_usage_limit)) {
-        return { error: 'VOUCHER_USAGE_LIMIT' };
-      }
-      if (voucher.per_user_usage_limit != null) {
-        const [userUses] = await executor.execute(
-          'SELECT COUNT(*) AS usage_count FROM voucher_usages vu JOIN orders o ON o.id = vu.order_id '
-          + 'WHERE vu.voucher_id = ? AND vu.status = ? AND o.user_id = ?',
-          [voucher.id, 'used', userId],
-        );
-        if (Number(userUses[0]?.usage_count || 0) >= Number(voucher.per_user_usage_limit)) {
-          return { error: 'VOUCHER_USER_LIMIT' };
-        }
-      }
-
-      if (!voucher.is_public) {
-        const [issuedRows] = await executor.execute(
-          'SELECT id, expires_at FROM user_vouchers WHERE user_id = ? AND voucher_id = ? AND status = ? '
-          + 'AND (expires_at IS NULL OR expires_at >= CURRENT_TIMESTAMP) LIMIT 1' + lockSuffix,
-          [userId, voucher.id, 'available'],
-        );
-        if (!issuedRows[0]) return { error: 'VOUCHER_NOT_ISSUED' };
-        userVoucherId = String(issuedRows[0].id);
-      }
-
-      const valueMinor = moneyToMinor(voucher.discount_value);
-      voucherDiscountMinor = voucher.discount_type === 'percent'
-        ? subtotalMinor * valueMinor / 10000n
-        : valueMinor;
-      if (voucher.maximum_discount_amount != null) {
-        const capMinor = moneyToMinor(voucher.maximum_discount_amount);
-        if (voucherDiscountMinor > capMinor) voucherDiscountMinor = capMinor;
-      }
-      if (voucherDiscountMinor > subtotalMinor) voucherDiscountMinor = subtotalMinor;
-    }
+    const voucherResult = await calculateVoucher(executor, userId, subtotalMinor, input.voucherCode || '', { lock });
+    if (voucherResult.error) return voucherResult;
+    const { voucher, userVoucherId } = voucherResult;
+    const voucherDiscountMinor = voucherResult.discountMinor;
 
     const [ruleRows] = await executor.execute(
       'SELECT code, parameters FROM loyalty_rules WHERE code IN (?, ?, ?) AND is_active = TRUE',
@@ -1092,6 +1126,7 @@ function createOrdersModel(database = pool, { createOrderNumber = () => (
     listRetryableOrderConfirmationIds,
     markOrderConfirmationEmailFailed,
     markOrderConfirmationEmailSent,
+    previewVoucher,
     quote,
     updateStatus,
   };
