@@ -465,6 +465,16 @@ body.gd-cart-page [hidden] { display: none !important; }
   font-size:13px;
   font-weight:500
 }
+.gd-checkout:not(:disabled) {
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gd-checkout:not(:disabled):hover {
+  background: #76583f;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+}
 .gd-checkout .gd-icon{
   width:18px;
   height:18px
