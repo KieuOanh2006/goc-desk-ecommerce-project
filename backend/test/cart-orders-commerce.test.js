@@ -85,6 +85,83 @@ test('cart API rejects non-members, untrusted writes, and invalid variant input'
   });
 });
 
+test('cart voucher preview is member-only and delegates the checked amount to the server', async (t) => {
+  const calls = [];
+  const model = { list: async () => ({ items: [], subtotal: '0.00', totalQuantity: 0 }) };
+  const ordersModel = {
+    previewVoucher: async (...args) => {
+      calls.push(args);
+      return {
+        subtotalAmount: '150000.00', voucherDiscountAmount: '5000.00', payableSubtotalAmount: '145000.00',
+        voucher: { code: 'GDLOCALREWARD5K', name: 'Voucher thành viên' },
+      };
+    },
+  };
+  await withApi(t, (app) => app.use('/api/cart', createCartRouter({ model, ordersModel, authenticate })), async (base) => {
+    assert.equal((await fetch(base + '/api/cart/voucher-preview', { method: 'POST' })).status, 401);
+
+    const staff = await fetch(base + '/api/cart/voucher-preview', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-role': 'order_support_staff' },
+      body: JSON.stringify({ voucherCode: 'GDLOCALREWARD5K' }),
+    });
+    assert.equal(staff.status, 403);
+
+    const invalid = await fetch(base + '/api/cart/voucher-preview', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-role': 'member', origin: process.env.CLIENT_ORIGIN },
+      body: JSON.stringify({ voucherCode: ' ' }),
+    });
+    assert.equal(invalid.status, 422);
+
+    const badOrigin = await fetch(base + '/api/cart/voucher-preview', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-role': 'member', origin: 'https://untrusted.example' },
+      body: JSON.stringify({ voucherCode: 'GDLOCALREWARD5K' }),
+    });
+    assert.equal(badOrigin.status, 403);
+
+    const accepted = await fetch(base + '/api/cart/voucher-preview', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-role': 'member', origin: process.env.CLIENT_ORIGIN },
+      body: JSON.stringify({ voucherCode: ' GDLOCALREWARD5K ' }),
+    });
+    assert.equal(accepted.status, 200);
+    assert.equal((await accepted.json()).data.preview.payableSubtotalAmount, '145000.00');
+    assert.deepEqual(calls, [['5', 'GDLOCALREWARD5K']]);
+  });
+});
+
+test('voucher preview uses current cart prices and enforces issued-voucher ownership', async () => {
+  const statements = [];
+  let issued = true;
+  const database = {
+    execute: async (sql, params) => {
+      statements.push({ sql, params });
+      if (sql.includes('SELECT id FROM users')) return [[{ id: '5' }], []];
+      if (sql.includes('FROM cart_items ci')) return [[{
+        quantity: 2, stock_quantity: 4, variant_status: 'active', product_status: 'active', unit_price: '75000.00',
+      }], []];
+      if (sql.includes('FROM vouchers WHERE code')) return [[{
+        id: '9', code: 'GDLOCALREWARD5K', name: 'Voucher thành viên', discount_type: 'fixed', discount_value: '5000.00',
+        minimum_order_amount: '100000.00', maximum_discount_amount: '5000.00', total_usage_limit: 1000,
+        per_user_usage_limit: 1, is_public: 0, status: 'active',
+      }], []];
+      if (sql.includes('COUNT(*) AS usage_count FROM voucher_usages WHERE')) return [[{ usage_count: 0 }], []];
+      if (sql.includes('COUNT(*) AS usage_count FROM voucher_usages vu')) return [[{ usage_count: 0 }], []];
+      if (sql.includes('FROM user_vouchers')) return [issued ? [{ id: '88', expires_at: null }] : [], []];
+      throw new Error('Unexpected SQL: ' + sql + ' params=' + JSON.stringify(params));
+    },
+  };
+  const model = createOrdersModel(database);
+  const preview = await model.previewVoucher('5', 'gDlocalreward5k');
+  assert.deepEqual(preview, {
+    subtotalAmount: '150000.00', voucherDiscountAmount: '5000.00', payableSubtotalAmount: '145000.00',
+    voucher: { code: 'GDLOCALREWARD5K', name: 'Voucher thành viên' },
+  });
+  assert.equal(statements.every(({ sql }) => !/^\s*(INSERT|UPDATE|DELETE)/i.test(sql)), true);
+  assert.equal(statements.find(({ sql }) => sql.includes('FROM cart_items ci')).params[0], '5');
+
+  issued = false;
+  assert.deepEqual(await model.previewVoucher('5', 'GDLOCALREWARD5K'), { error: 'VOUCHER_NOT_ISSUED' });
+});
+
 test('checkout quote applies sale price, voucher, redemption cap, and shipping in order', async () => {
   const calls = [];
   const database = {
@@ -156,6 +233,7 @@ test('public shipping API returns configured rates and commerce writes require A
   const rate = { id: '3', regionCode: 'HCM', regionName: 'TP. Hồ Chí Minh', shippingFee: '50000.00', isActive: true };
   const model = {
     listShippingRates: async (publicOnly) => publicOnly ? [rate] : [rate],
+    listPublicVouchers: async () => [{ id: '8', code: 'GDLOCAL10', isPublic: true }],
     createShippingRate: async (input) => ({ id: '4', ...input, isActive: true }),
     updateShippingRate: async () => rate,
     listVouchers: async () => [], createVoucher: async (input) => ({ id: '2', ...input }), updateVoucher: async () => null,
@@ -167,6 +245,9 @@ test('public shipping API returns configured rates and commerce writes require A
     const publicRates = await fetch(base + '/api/shipping-rates');
     assert.equal(publicRates.status, 200);
     assert.deepEqual((await publicRates.json()).data.shippingRates, [rate]);
+    const publicVouchers = await fetch(base + '/api/vouchers');
+    assert.equal(publicVouchers.status, 200);
+    assert.deepEqual((await publicVouchers.json()).data.vouchers, [{ id: '8', code: 'GDLOCAL10', isPublic: true }]);
     const denied = await fetch(base + '/api/admin/commerce/shipping-rates', { headers: { 'x-test-role': 'order_support_staff' } });
     assert.equal(denied.status, 403);
     const invalid = await fetch(base + '/api/admin/commerce/shipping-rates', {

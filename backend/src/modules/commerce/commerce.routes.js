@@ -11,6 +11,14 @@ function createCommerceRouter({ model = createCommerceModel() } = {}) {
       return next(error);
     }
   });
+  router.get('/vouchers', async (req, res, next) => {
+    try {
+      const vouchers = await model.listPublicVouchers();
+      return res.json({ success: true, message: 'Thành công.', data: { vouchers } });
+    } catch (error) {
+      return next(error);
+    }
+  });
   return router;
 }
 

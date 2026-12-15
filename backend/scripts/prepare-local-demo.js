@@ -195,6 +195,14 @@ async function insertCommerceAndStudio(connection) {
        CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 5 YEAR), 1000, 3, TRUE, 'active')
      ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`,
   );
+  await connection.execute(
+    `INSERT INTO vouchers (code, name, description, discount_type, discount_value, minimum_order_amount,
+       maximum_discount_amount, valid_from, valid_until, total_usage_limit, per_user_usage_limit, is_public, status)
+     VALUES ('GDLOCALREWARD5K', 'Demo local · Voucher thành viên 5.000đ',
+       'Voucher cấp khi đổi 20 điểm, dùng cho đơn từ 100.000đ.', 'fixed', 5000, 100000,
+       5000, CURRENT_TIMESTAMP, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 5 YEAR), 1000, 1, FALSE, 'active')
+     ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`,
+  );
 
   for (const [code, name, type, parameters] of [
     ['order_earn_rate', 'Tích điểm theo đơn demo local', 'earn', { spendPerPoint: 10000 }],
@@ -219,6 +227,16 @@ async function insertCommerceAndStudio(connection) {
     `INSERT INTO rewards (name, description, reward_type, points_cost, is_active)
      SELECT 'Demo local · Ưu đãi thành viên', 'Phần thưởng mẫu để xem luồng điểm thưởng.', 'benefit', 20, TRUE
      WHERE NOT EXISTS (SELECT 1 FROM rewards WHERE name = 'Demo local · Ưu đãi thành viên')`,
+  );
+  const [[rewardVoucher]] = await connection.execute(
+    "SELECT id FROM vouchers WHERE code = 'GDLOCALREWARD5K' LIMIT 1",
+  );
+  await connection.execute(
+    `INSERT INTO rewards (voucher_id, name, description, reward_type, points_cost, is_active)
+     SELECT ?, 'Demo local · Voucher giảm 5.000đ',
+       'Đổi 20 điểm để nhận voucher giảm 5.000đ cho đơn từ 100.000đ.', 'voucher', 20, TRUE
+     WHERE NOT EXISTS (SELECT 1 FROM rewards WHERE name = 'Demo local · Voucher giảm 5.000đ')`,
+    [rewardVoucher.id],
   );
 
   await connection.execute(

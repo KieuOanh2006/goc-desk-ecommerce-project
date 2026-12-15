@@ -252,7 +252,11 @@
     const customerNote = String(data.get('customerNote') || '').trim();
     if (customerNote) input.customerNote = customerNote;
     try {
+      const member = await globalThis.GocDeskMemberCart.getMember();
       const result = await request('orders', { method: 'POST', body: JSON.stringify(input) });
+      if (member?.id) {
+        try { sessionStorage.removeItem('gocdesk:voucher:' + member.id); } catch { /* Checkout already succeeded; session storage is optional. */ }
+      }
       if (result.order.paymentMethod === 'vnpay') {
         if (result.order.paymentAttempt?.paymentUrl) {
           setStatus(status, 'Đơn đang chờ thanh toán. Đang chuyển sang VNPAY Sandbox…');
@@ -298,6 +302,11 @@
     const retainedCount = Number(sessionStorage.getItem('gocdesk:cart-merge-notice') || 0);
     sessionStorage.removeItem('gocdesk:cart-merge-notice');
     await loadMemberData();
+    const member = await globalThis.GocDeskMemberCart.getMember();
+    const savedVoucher = member?.role === 'member'
+      ? (() => { try { return sessionStorage.getItem('gocdesk:voucher:' + member.id); } catch { return null; } })()
+      : null;
+    if (savedVoucher && form.elements.voucherCode) form.elements.voucherCode.value = savedVoucher;
     updateSubmitLabel();
     if (retainedCount > 0) {
       setStatus(status, `Đã giữ lại ${retainedCount} dòng giỏ cũ trên thiết bị vì chưa đối chiếu được với sản phẩm hiện bán. Những dòng này chưa được đưa vào thanh toán.`, true);

@@ -194,6 +194,26 @@
         ? 'Đã đổi thành công. Mã voucher: ' + redemption.voucherCode
         : 'Đã gửi yêu cầu đổi điểm. Phần thưởng đang chờ xử lý.';
       showDialogStatus(confirmation);
+      if (redemption?.voucherCode && dialogStatus) {
+        const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Sao chép mã';
+        copy.addEventListener('click', async () => {
+          let message;
+          try {
+            await navigator.clipboard.writeText(redemption.voucherCode);
+            message = 'Đã sao chép mã voucher: ' + redemption.voucherCode;
+          } catch {
+            message = 'Mã voucher của bạn: ' + redemption.voucherCode;
+          }
+          const firstText = [...dialogStatus.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+          if (firstText) firstText.nodeValue = message + ' ';
+          else dialogStatus.prepend(document.createTextNode(message + ' '));
+          dialogStatus.dataset.state = 'success';
+        });
+        const use = document.createElement('a');
+        use.href = 'cart.html?voucher=' + encodeURIComponent(redemption.voucherCode);
+        use.textContent = 'Dùng voucher trong giỏ hàng';
+        dialogStatus.append(document.createTextNode(' '), copy, document.createTextNode(' '), use);
+      }
       if (dialogNote) dialogNote.textContent = 'Giao dịch đã được lưu trong lịch sử điểm thưởng.';
       await loadMember();
     } catch (error) {

@@ -45,6 +45,7 @@ function createService({ model = defaultModel } = {}) {
     overview,
     redeem,
     listAdminRedemptions: (status) => model.listAdminRedemptions(status),
+    listMyVouchers: (userId) => model.listMyVouchers(userId),
     listAdminTiers: () => model.listAdminTiers(),
     listRedemptions: (id) => model.listRedemptions(id),
     listRewards: () => model.listRewards(),

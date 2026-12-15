@@ -66,6 +66,27 @@ function createLoyaltyModel(database = pool) {
     }));
   }
 
+  async function listMyVouchers(userId) {
+    const [rows] = await database.execute(
+      `SELECT uv.id, uv.status, uv.expires_at, v.code, v.name, v.description,
+        v.discount_type, v.discount_value, v.minimum_order_amount, v.maximum_discount_amount, v.valid_until
+       FROM user_vouchers uv JOIN vouchers v ON v.id = uv.voucher_id
+       WHERE uv.user_id = ? AND uv.status = 'available'
+         AND (uv.expires_at IS NULL OR uv.expires_at >= CURRENT_TIMESTAMP)
+         AND v.status = 'active' AND v.valid_from <= CURRENT_TIMESTAMP
+         AND v.valid_until >= CURRENT_TIMESTAMP
+       ORDER BY COALESCE(uv.expires_at, v.valid_until) ASC, uv.id ASC`,
+      [userId],
+    );
+    return rows.map((row) => ({
+      id: String(row.id), code: row.code, name: row.name, description: row.description,
+      status: row.status, discountType: row.discount_type, discountValue: String(row.discount_value),
+      minimumOrderAmount: String(row.minimum_order_amount),
+      maximumDiscountAmount: row.maximum_discount_amount == null ? null : String(row.maximum_discount_amount),
+      expiresAt: row.expires_at || row.valid_until,
+    }));
+  }
+
   async function listAdminRedemptions(status = null) {
     const statusFilter = status ? 'WHERE rr.status = ?' : '';
     const values = status ? [status] : [];
@@ -257,7 +278,7 @@ function createLoyaltyModel(database = pool) {
   async function listRewards() {
     const [rows] = await database.execute(
       `SELECT r.id, r.name, r.description, r.reward_type, r.points_cost, r.voucher_id,
-        v.code AS voucher_code, v.valid_until
+        v.valid_until
        FROM rewards r LEFT JOIN vouchers v ON v.id = r.voucher_id
        WHERE r.is_active = TRUE
          AND (r.voucher_id IS NULL OR (
@@ -273,7 +294,6 @@ function createLoyaltyModel(database = pool) {
       description: row.description,
       type: row.reward_type,
       pointsCost: String(row.points_cost),
-      voucherCode: row.voucher_code,
       expiresAt: row.valid_until,
     }));
   }
@@ -417,6 +437,7 @@ function createLoyaltyModel(database = pool) {
     listAdminRedemptions,
     listAdminTiers,
     listRedemptions,
+    listMyVouchers,
     listRewards,
     listRules,
     listTiers,

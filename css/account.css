@@ -116,6 +116,11 @@
 .empty-state-icon { display: grid; width: 54px; height: 54px; place-items: center; margin-bottom: 14px; border: 1px solid #e3d6c6; border-radius: 50%; color: #927657; background: #f5eee5; font-size: 25px; }
 .account-empty-state h4 { margin: 0 0 6px; color: var(--gd-brown); font-size: 14px; }
 .account-empty-state p { max-width: 360px; margin: 0 0 15px; color: var(--gd-muted); font-size: 10px; line-height: 1.7; }
+.account-loyalty-subheading { margin: 22px 0 10px; color: var(--gd-brown); font-size: 13px; }
+.loyalty-voucher-card { display: grid; gap: 7px; margin: 8px 0; padding: 12px; border: 1px dashed #c7aa8a; border-radius: 7px; background: #fcfaf7; }
+.loyalty-voucher-card strong, .loyalty-voucher-card code { color: var(--gd-brown); }
+.loyalty-voucher-card p { margin: 0; color: var(--gd-muted); font-size: 11px; }
+.loyalty-voucher-card a, .loyalty-voucher-card button { justify-self: start; }
 .account-inline-link { color: #896a4b; font-size: 10px; font-weight: 700; }
 .account-inline-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .points-preview-card { max-width: 480px; padding: 26px; border: 1px solid #d9c9b3; border-radius: 11px; color: #f8f1e7; background: linear-gradient(135deg, #574331, #35281f); }

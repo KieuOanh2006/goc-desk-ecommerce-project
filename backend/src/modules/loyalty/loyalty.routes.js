@@ -15,6 +15,7 @@ function createLoyaltyRouter({ controller = createLoyaltyController(), authentic
   router.get('/me', controller.getOverview);
   router.get('/transactions', controller.getTransactions);
   router.get('/redemptions', controller.getRedemptions);
+  router.get('/vouchers', controller.getMyVouchers);
   router.post('/redeem', requireTrustedOrigin, validate({ body: redeemSchema }), controller.redeem);
   return router;
 }

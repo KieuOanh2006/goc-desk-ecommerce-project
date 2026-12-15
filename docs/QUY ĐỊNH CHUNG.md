@@ -246,6 +246,8 @@ Script chỉ chấp nhận NODE_ENV=development, DB_NAME=goc_desk_demo, máy ch�
 
 Script không xóa đơn hàng/tài khoản khách, không ghi đè thông tin nhân viên đang có, không đặt lại tồn kho đã chỉnh. Vì vậy database mỗi máy có thể khác sau khi đã dùng thử. Nếu lần đầu dừng vì thiếu mật khẩu bootstrap, điền các biến còn thiếu rồi chạy lại; không xóa database để thử lại. Không dùng script với database có dữ liệu cần giữ. Không import database/schema.sql bằng tay.
 
+Script cũng tạo ưu đãi mẫu `GDLOCAL10` công khai và phần thưởng đổi điểm `GDLOCALREWARD5K` (20 điểm, giảm 5.000đ cho đơn từ 100.000đ). Nếu đã có database demo từ trước, có thể chạy lại đúng lệnh trên sau khi cập nhật source; script bổ sung dữ liệu demo còn thiếu mà không reset giỏ, tài khoản, đơn hàng hoặc lịch sử điểm.
+
 Sau 15 migrations hiện có, schema gồm 50 bảng nghiệp vụ và bảng kỹ thuật schema_migrations. Trong Workbench, bấm Refresh rồi mở schema goc_desk_demo > Tables để xem. Không tính schema_migrations là bảng nghiệp vụ khi vẽ ERD.
 
 Có thể xem schema goc_desk_demo trong MySQL Workbench. Giữ database này cho các lần chạy tiếp theo.
@@ -372,7 +374,7 @@ npm.cmd run db:migrate
 npm.cmd start
 ~~~
 
-Chạy db:prepare-demo một lần khi tạo database local mới. Cập nhật code về sau chỉ chạy db:migrate để áp dụng migration mới. Không xóa database hoặc chạy script reset nếu chưa sao lưu và chưa thống nhất với nhóm.
+Chạy db:prepare-demo một lần khi tạo database local mới. Nếu bản source mới bổ sung dữ liệu demo (ví dụ voucher/phần thưởng), có thể chạy lại lệnh chuẩn bị demo ở mục 4; script không xóa dữ liệu giao dịch. Với cập nhật chỉ có migration, chạy db:migrate. Không xóa database hoặc chạy script reset nếu chưa sao lưu và chưa thống nhất với nhóm.
 
 Mỗi thành viên có database goc_desk_demo riêng. Tài khoản khách, đơn hàng, chat, đánh giá, email và lịch sử demo không xuất hiện trên máy thành viên khác sau khi pull code.
 
