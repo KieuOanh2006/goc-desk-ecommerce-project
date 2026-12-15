@@ -181,7 +181,8 @@
 
 .home-page .hero-content h1 {
     margin: 0 0 20px;
-    color: #fff;
+    color: green;
+    font-family:'Times New Roman', Times, serif;
     font-size: clamp(44px, 4vw, 68px);
     font-weight: 700;
     line-height: 1.13;
@@ -247,7 +248,7 @@
 
 .home-page .hero-actions .btn-primary {
     color: #3f3328;
-    background: #fff;
+    background: red;
 }
 
 .home-page .hero-actions .btn-outline {
