@@ -32,6 +32,8 @@
 .checkout-actions{display:flex;justify-content:flex-end;gap:10px}
 .checkout-actions button{min-height:44px;padding:10px 18px;border:1px solid #715237;border-radius:7px;color:#5c412e;background:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .checkout-actions #checkout-submit{color:#fff;background:#5c412e}
+.checkout-actions #checkout-submit:not(:disabled){cursor:pointer;transition:background-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.checkout-actions #checkout-submit:not(:disabled):hover{background:#76583f;transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.18)}
 .checkout-actions button:disabled{opacity:.5;cursor:wait}
 .checkout-summary{position:sticky;top:18px}
 .checkout-summary h2{padding-bottom:16px;border-bottom:1px solid #eee6dc}
