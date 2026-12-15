@@ -14,11 +14,14 @@ function getMigrations(directory = MIGRATIONS_DIRECTORY) {
     .sort()
     .map((name) => {
       const match = name.match(/^(\d{3})_/);
-      const sql = fs.readFileSync(path.join(directory, name), 'utf8');
+      const sql = fs.readFileSync(path.join(directory, name), 'utf8').replace(/\r\n/g, '\n');
+      const checksum = crypto.createHash('sha256').update(sql).digest('hex');
+      const crlfChecksum = crypto.createHash('sha256').update(sql.replace(/\n/g, '\r\n')).digest('hex');
       return {
         version: Number(match[1]),
         name,
-        checksum: crypto.createHash('sha256').update(sql).digest('hex'),
+        checksum,
+        checksumVariants: crlfChecksum === checksum ? [] : [crlfChecksum],
         sql,
       };
     });
@@ -199,7 +202,9 @@ async function runMigrations({ connection, databaseName, migrations = getMigrati
 
     for (const applied of appliedRows) {
       const migration = migrations.find((item) => item.version === Number(applied.version));
-      if (!migration || migration.name !== applied.name || migration.checksum !== applied.checksum) {
+      const checksumMatches = migration && (migration.checksum === applied.checksum
+        || migration.checksumVariants?.includes(applied.checksum));
+      if (!migration || migration.name !== applied.name || !checksumMatches) {
         throw new Error(`Database migration history does not match version ${applied.version}; refusing to alter data.`);
       }
     }
