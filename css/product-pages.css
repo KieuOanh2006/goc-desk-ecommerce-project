@@ -463,7 +463,7 @@ h2 {
 }
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 26px 18px;
 }
 .product-card {
@@ -1409,3 +1409,16 @@ h2 {
 }
 .api-review-panel{margin:28px 0;padding:20px;border:1px solid #e2d8cf;border-radius:14px;background:#fff}.api-review-panel h2{margin:0 0 8px}.api-review-summary{color:#71583f;font-weight:700}.api-review-list{display:grid;gap:10px;margin:14px 0}.api-review-card{padding:14px;border-radius:10px;background:#f7f4f0}.api-review-card p{margin:8px 0}.api-review-card small{color:#74695f}.api-review-response{padding-left:12px;border-left:2px solid #9a754e;color:#5c4937}.api-review-form{display:grid;gap:10px;margin-top:18px}.api-review-form label{display:grid;gap:5px;font-weight:650}.api-review-form input,.api-review-form select,.api-review-form textarea{width:100%;padding:10px;border:1px solid #d8cdc3;border-radius:8px;font:inherit}.api-review-status[data-state=error]{color:#9b3a32}.api-review-status[data-state=success]{color:#3e6942}.favorite-toggle{margin-top:10px;min-height:40px;padding:8px 12px;border:1px solid #795d43;border-radius:8px;background:#fff;color:#503c2d;font:inherit;font-weight:700;cursor:pointer}
 .api-review-panel{margin:28px 0;padding:20px;border:1px solid #e2d8cf;border-radius:14px;background:#fff}.api-review-panel h2{margin:0 0 8px}.api-review-summary{color:#71583f;font-weight:700}.api-review-list{display:grid;gap:10px;margin:14px 0}.api-review-card{padding:14px;border-radius:10px;background:#f7f4f0}.api-review-card p{margin:8px 0}.api-review-card small{color:#74695f}.api-review-response{padding-left:12px;border-left:2px solid #9a754e;color:#5c4937}.api-review-form{display:grid;gap:10px;margin-top:18px}.api-review-form label{display:grid;gap:5px;font-weight:650}.api-review-form input,.api-review-form select,.api-review-form textarea{width:100%;padding:10px;border:1px solid #d8cdc3;border-radius:8px;font:inherit}.api-review-status[data-state=error]{color:#9b3a32}.api-review-status[data-state=success]{color:#3e6942}.favorite-toggle{margin-top:10px;min-height:40px;padding:8px 12px;border:1px solid #795d43;border-radius:8px;background:#fff;color:#503c2d;font:inherit;font-weight:700;cursor:pointer}
+/* Thêm chuyển động mượt 0.2s cho từng hàng và các ô bên trong */
+#specs-corepad table tbody tr,
+#specs-corepad table tbody tr th,
+#specs-corepad table tbody tr td {
+  transition: background-color 0.2s ease;
+}
+
+/* Khi rê chuột vào hàng, đổi nền sang màu kem nhạt */
+#specs-corepad table tbody tr:hover,
+#specs-corepad table tbody tr:hover th,
+#specs-corepad table tbody tr:hover td {
+  background-color: #fdf8ee;
+}

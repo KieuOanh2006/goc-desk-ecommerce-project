@@ -182,6 +182,7 @@
 .home-page .hero-content h1 {
     margin: 0 0 20px;
     color: green;
+    font-family:'Times New Roman', Times, serif;
     font-size: clamp(44px, 4vw, 68px);
     font-weight: 700;
     font-family: "Times New Roman", Times, serif;
