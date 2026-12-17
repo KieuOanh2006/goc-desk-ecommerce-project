@@ -72,3 +72,17 @@ Bảng 1. Phân công vai trò dự án
 | Dịch vụ AI hoặc thanh toán gặp lỗi | Gián đoạn chức năng | Kiểm thử riêng và chuẩn bị phương án xử lý khi dịch vụ không khả dụng. | Bảo Ngọc |
 | Giao diện lỗi trên thiết bị nhỏ | Trải nghiệm không tốt | Kiểm thử responsive và sửa lỗi theo từng kích thước. | Bảo Ngọc |
 
+## 6. Hướng phát triển
+
+Sau phiên bản đồ án, Góc Desk có thể được tiếp tục hoàn thiện theo các hướng sau:
+
+1. **Hoàn thiện thanh toán trực tuyến:** đăng ký tài khoản merchant riêng cho Góc Desk, cấu hình Merchant Code, Hash Secret và các URL Return/IPN trên môi trường HTTPS, sau đó kiểm thử thanh toán thật, truy vấn giao dịch và hoàn tiền.
+2. **Hoàn thiện chatbot và gợi ý sản phẩm:** tích hợp dịch vụ AI thực tế để tư vấn theo nhu cầu, ngân sách và phong cách; đồng thời giới hạn chi phí, kiểm tra dữ liệu đầu vào và xử lý trường hợp dịch vụ AI không khả dụng.
+3. **Mở rộng studio 3D:** bổ sung thêm mô hình bàn, ghế, đèn, phụ kiện và quy tắc tương thích, đồng thời nâng cao hiệu suất cùng khả năng tương tác trên thiết bị di động.
+4. **Cá nhân hóa trải nghiệm mua sắm:** gợi ý sản phẩm và bộ setup dựa trên lịch sử xem, giỏ hàng, đơn đã mua và các bố cục 3D đã lưu.
+5. **Duy trì và nâng cấp môi trường Railway:** kiểm tra, tối ưu tên miền/HTTPS, cấu hình Docker/CI, sao lưu cơ sở dữ liệu, giám sát hệ thống và quy trình phát hành/cập nhật.
+6. **Hoàn thiện dịch vụ email:** cấu hình tài khoản gửi thư riêng cho nhà dự án và kiểm thử xác minh tài khoản, xác nhận đơn hàng cùng các thông báo sau mua.
+7. **Nâng cao kiểm thử và hiệu năng:** kiểm thử toàn diện trên nhiều trình duyệt, kích thước màn hình và thiết bị di động; bổ sung Lighthouse, kiểm thử tải và kiểm thử luồng thanh toán bằng dữ liệu thực tế.
+
+Các hướng phát triển trên sẽ được thực hiện sau khi xác định rõ nguồn lực, chi phí và điều kiện tích hợp với dịch vụ bên ngoài. Môi trường demo hiện tại sử dụng cơ sở dữ liệu `goc_desk_demo`, dữ liệu mẫu và thanh toán Sandbox; các chỉ số trong môi trường này không được xem là kết quả kinh doanh thực tế.
+

@@ -36,6 +36,7 @@ function createLoyaltyController(service = defaultService) {
             break;
           case 'listTransactions':
           case 'listRedemptions':
+          case 'listMyVouchers':
             data = await service[key](req.auth.user.id);
             break;
           default:
@@ -57,6 +58,7 @@ function createLoyaltyController(service = defaultService) {
     getAdminRedemptions: handler('listAdminRedemptions', 'redemptions'),
     getTransactions: handler('listTransactions', 'transactions'),
     getRedemptions: handler('listRedemptions', 'redemptions'),
+    getMyVouchers: handler('listMyVouchers', 'vouchers'),
     getTiers: handler('listTiers', 'tiers'),
     getRewards: handler('listRewards', 'rewards'),
     getRules: handler('listRules', 'rules'),

@@ -319,15 +319,47 @@ body.gd-cart-page [hidden] { display: none !important; }
   height:17px
 }
 .gd-coupon{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
+  display:grid;
+  align-items:start;
+  justify-content:stretch;
   gap:15px;
   padding:20px;
   border:1px solid var(--gd-line);
   border-radius:8px;
   background:#fcfaf6
 }
+.gd-voucher-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:8px;
+  margin-top:14px
+}
+.gd-voucher-card{
+  display:grid;
+  gap:6px;
+  padding:11px;
+  border:1px dashed #c7aa8a;
+  border-radius:6px;
+  background:#fff
+}
+.gd-voucher-card strong{font-size:11px;color:var(--gd-brown)}
+.gd-voucher-card code{font-size:12px;font-weight:700;letter-spacing:.4px;color:#68492f}
+.gd-voucher-card span{font-size:10px;line-height:1.5;color:var(--gd-muted)}
+.gd-voucher-card button,.gd-voucher-card a{
+  justify-self:start;
+  border:0;
+  padding:5px 8px;
+  border-radius:4px;
+  background:#68492f;
+  color:#fff;
+  font-size:10px;
+  text-decoration:none;
+  cursor:pointer
+}
+.gd-voucher-card button[data-copy-voucher]{background:#eee7df;color:#503a2b}
+.gd-voucher-status{font-size:11px;line-height:1.5;color:var(--gd-brown);margin:8px 0 0}
+.gd-voucher-status[data-state="error"]{color:#a23226}
+.gd-voucher-status[data-state="success"]{color:#286344}
 .gd-coupon-intro{
   display:flex;
   align-items:center;
@@ -464,6 +496,16 @@ body.gd-cart-page [hidden] { display: none !important; }
   border-radius:5px;
   font-size:13px;
   font-weight:500
+}
+.gd-checkout:not(:disabled) {
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gd-checkout:not(:disabled):hover {
+  background: #76583f;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
 }
 .gd-checkout .gd-icon{
   width:18px;

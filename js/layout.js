@@ -14,8 +14,7 @@
        <div id="site-footer-slot"></div>
 
    Không dùng fetch nên chạy được cả khi mở file trực tiếp (file://).
-   Thông báo là popup nổi (không chiếm chỗ trong header), chỉ hiện khi
-   <body> có class "home-page"; hiệu ứng chạy chữ do js/home.js đảm nhiệm.
+   Thanh thông báo nằm trên cùng trong header dùng chung.
    ========================================================= */
 
 (() => {
@@ -23,23 +22,13 @@
 
     /* 1. MARKUP */
 
-    const announcementMarkup = `
-<aside class="site-announcement"
-       data-home-announcement
-       aria-label="Thông điệp từ Góc Desk">
-    <span class="site-announcement-icon" aria-hidden="true">✦</span>
-    <p class="site-announcement-message"
-       data-announcement-message
-       aria-live="off">Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn</p>
-    <button type="button" class="site-announcement-close" aria-label="Đóng thông báo">
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 6 12 12M18 6 6 18"/>
-        </svg>
-    </button>
-</aside>`;
-
     const headerMarkup = () => `
 <header class="site-header site-shell-header home-site-header">
+    <aside class="site-announcement" aria-label="Thông điệp từ Góc Desk">
+        <p class="site-announcement-message" aria-live="off">
+            <span class="site-announcement-copy">Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn</span>
+        </p>
+    </aside>
     <div class="container">
         <div class="header-top">
             <a href="index.html" class="brand-logo" aria-label="Góc Desk — Trang chủ">
@@ -196,54 +185,104 @@
         return replaceSlot("#site-header-slot", headerMarkup());
     }
 
-    /* Popup thông báo: đóng rồi thì không hiện lại trong phiên này.
-       Trên điện thoại tự ẩn sau vài giây để không che nút ở đầu trang. */
+    function initializeAnnouncement() {
+        const announcement = document.querySelector(".site-shell-header > .site-announcement");
+        const messageElement = announcement?.querySelector(".site-announcement-copy");
+        if (!announcement || !messageElement) return;
 
-    const announcementKey = "goc-desk:announcement-closed";
-    const autoHideQuery = "(max-width: 640px)";
-    const autoHideDelay = 6000;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    function hideAnnouncement(announcement) {
-        if (!announcement.isConnected) return;
+        const messages = [
+            messageElement.textContent,
+            'Gợi ý sản phẩm cho góc học tập và làm việc',
+            'Sắp xếp góc học tập, làm việc theo cách của riêng bạn',
+            'Trải nghiệm thiết kế góc 3D miễn phí cùng Góc Desk'
+        ];
 
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            announcement.remove();
-            return;
-        }
+        let currentIndex = 0;
+        let timer = null;
+        let scrollAnimation = null;
+        let messageDuration = 3000;
 
-        // Gỡ sau khi hiệu ứng 240ms kết thúc; không dựa vào animationend
-        // vì sự kiện này không phát khi trình duyệt tạm dừng hiệu ứng.
-        announcement.classList.add("is-leaving");
-        window.setTimeout(() => announcement.remove(), 300);
-    }
+        const fitMessage = () => {
+            scrollAnimation?.cancel();
+            const viewport = messageElement.parentElement;
+            messageElement.style.fontSize = '';
+            // Khi thiết bị tắt chuyển động, thu chữ vừa dòng thay vì cắt nội dung.
+            if (reduceMotion && messageElement.scrollWidth > viewport.clientWidth) {
+                const fontSize = parseFloat(getComputedStyle(messageElement).fontSize);
+                messageElement.style.fontSize = `${fontSize * viewport.clientWidth / messageElement.scrollWidth * 0.98}px`;
+            }
+            const distance = Math.max(0, messageElement.scrollWidth - viewport.clientWidth);
+            viewport.classList.toggle('is-overflowing', distance > 0);
+            const travelTime = distance / 25 * 1000;
+            messageDuration = distance > 0 ? travelTime + 3200 : 3000;
+            if (distance > 0 && !reduceMotion) {
+                scrollAnimation = messageElement.animate([
+                    { transform: 'translateX(0)', offset: 0 },
+                    { transform: 'translateX(0)', offset: 1200 / messageDuration },
+                    { transform: `translateX(-${distance}px)`, offset: (travelTime + 1200) / messageDuration },
+                    { transform: `translateX(-${distance}px)`, offset: 1 }
+                ], { duration: messageDuration, fill: 'forwards' });
+            }
+        };
 
-    function renderAnnouncement() {
-        if (!document.body.classList.contains("home-page")) return;
+        const stop = () => {
+            window.clearTimeout(timer);
+            timer = null;
+            scrollAnimation?.pause();
+        };
 
-        try {
-            if (sessionStorage.getItem(announcementKey)) return;
-        } catch (_) {
-            // Không đọc được storage thì vẫn hiện thông báo.
-        }
+        const start = () => {
+            if (reduceMotion || document.hidden || timer) return;
 
-        document.body.insertAdjacentHTML("beforeend", announcementMarkup);
+            scrollAnimation?.play();
+            timer = window.setTimeout(() => {
+                timer = null;
+                currentIndex = (currentIndex + 1) % messages.length;
 
-        const announcement = document.body.lastElementChild;
+                messageElement.classList.add('is-changing');
 
-        announcement.querySelector(".site-announcement-close")
-            .addEventListener("click", () => {
-                announcement.remove();
+                window.setTimeout(() => {
+                    messageElement.textContent = messages[currentIndex];
+                    messageElement.classList.remove('is-changing');
+                    fitMessage();
+                    start();
+                }, 180);
 
-                try {
-                    sessionStorage.setItem(announcementKey, "1");
-                } catch (_) {
-                    // Chỉ ẩn trong lần xem này.
-                }
-            });
+            }, messageDuration);
+        };
 
-        if (window.matchMedia(autoHideQuery).matches) {
-            window.setTimeout(() => hideAnnouncement(announcement), autoHideDelay);
-        }
+        announcement.addEventListener('mouseenter', stop);
+        announcement.addEventListener('mouseleave', start);
+        announcement.addEventListener('focusin', stop);
+
+        announcement.addEventListener('focusout', event => {
+            if (!announcement.contains(event.relatedTarget)) {
+                start();
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                stop();
+            } else {
+                start();
+            }
+        });
+
+        new ResizeObserver(() => {
+            stop();
+            fitMessage();
+            start();
+        }).observe(messageElement.parentElement);
+        fitMessage();
+        start();
+        document.fonts.ready.then(() => {
+            stop();
+            fitMessage();
+            start();
+        });
     }
 
     function renderFooter() {
@@ -328,9 +367,9 @@
     }
 
     function finish() {
+        initializeAnnouncement();
         renderFooter();
         initializeNewsletterForm();
-        renderAnnouncement();
 
         const supportStyle = document.createElement("link");
         supportStyle.rel = "stylesheet";
@@ -341,7 +380,7 @@
         supportScript.defer = true;
         document.body.append(supportScript);
 
-        // Giữ sự kiện cũ cho js/cart-badge.js, js/home.js...
+        // Giữ sự kiện cũ cho các script dùng layout chung
         document.dispatchEvent(new CustomEvent("site-shell:loaded"));
     }
 

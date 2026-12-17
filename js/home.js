@@ -1,7 +1,7 @@
 /* ==========================================================================
    GÓC DESK — HOMEPAGE INTERACTIONS
-   1. Announcement ticker
-   2. Promotional banner carousel
+   1. Promotional banner carousel
+   2. Studio carousel
    ========================================================================== */
 
 (() => {
@@ -11,87 +11,10 @@
         '(prefers-reduced-motion: reduce)'
     ).matches;
 
-    let announcementInitialized = false;
     let carouselInitialized = false;
 
     /* --------------------------------------------------------
-       1. THANH SLOGAN / THÔNG BÁO
-       Chờ header component tải xong mới khởi tạo.
-    -------------------------------------------------------- */
-
-    const initAnnouncement = () => {
-        if (
-            announcementInitialized ||
-            !document.body.classList.contains('home-page')
-        ) return;
-
-        const announcement = document.querySelector(
-            '[data-home-announcement]'
-        );
-
-        const messageElement = announcement?.querySelector(
-            '[data-announcement-message]'
-        );
-
-        if (!announcement || !messageElement) return;
-
-        announcementInitialized = true;
-
-        const messages = [
-            'Một góc nhỏ, nhiều niềm vui · Chọn món đồ hợp với góc của bạn',
-            'Gợi ý sản phẩm cho góc học tập và làm việc',
-            'Sắp xếp góc học tập, làm việc theo cách của riêng bạn',
-            'Trải nghiệm thiết kế góc 3D miễn phí cùng Góc Desk'
-        ];
-
-        let currentIndex = 0;
-        let timer = null;
-
-        const stop = () => {
-            window.clearInterval(timer);
-            timer = null;
-        };
-
-        const start = () => {
-            if (reduceMotion || document.hidden || timer) return;
-
-            timer = window.setInterval(() => {
-                currentIndex = (currentIndex + 1) % messages.length;
-
-                messageElement.classList.add('is-changing');
-
-                window.setTimeout(() => {
-                    messageElement.textContent = messages[currentIndex];
-                    messageElement.classList.remove('is-changing');
-                }, 180);
-
-            }, 3000);
-        };
-
-        announcement.addEventListener('mouseenter', stop);
-        announcement.addEventListener('mouseleave', start);
-        announcement.addEventListener('focusin', stop);
-
-        announcement.addEventListener('focusout', event => {
-            if (!announcement.contains(event.relatedTarget)) {
-                start();
-            }
-        });
-
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                stop();
-            } else {
-                start();
-            }
-        });
-
-        start();
-    };
-
-
-    /* --------------------------------------------------------
-       2. BANNER PHỤ CAROUSEL
+       1. BANNER PHỤ CAROUSEL
     -------------------------------------------------------- */
 
     const initPromoCarousel = () => {
@@ -296,7 +219,7 @@
 
 
     /* --------------------------------------------------------
-       3. KHÔNG GIAN LÀM VIỆC — CAROUSEL
+       2. KHÔNG GIAN LÀM VIỆC — CAROUSEL
     -------------------------------------------------------- */
 
     const initStudioCarousel = () => {
@@ -716,7 +639,7 @@
 
 
     /* --------------------------------------------------------
-       4. KHỞI TẠO TRANG CHỦ
+       3. KHỞI TẠO TRANG CHỦ
     -------------------------------------------------------- */
 
     const initHomepage = () => {
@@ -728,13 +651,7 @@
         initPromoCarousel();
 
         initStudioCarousel();
-
-        // Thử khởi tạo thông báo nếu header đã có.
-        initAnnouncement();
     };
-
-    // Header tải xong thì khởi tạo thanh thông báo.
-    document.addEventListener('site-shell:loaded', initAnnouncement);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initHomepage, {

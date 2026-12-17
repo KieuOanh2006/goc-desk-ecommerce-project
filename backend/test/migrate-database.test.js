@@ -1,5 +1,9 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const {
   applyMembershipTierDescriptionMigration,
   applySupportMessageCursorIndex,
@@ -60,6 +64,38 @@ test('migration versions must be consecutive and non-empty', () => {
   assert.throws(() => validateMigrations([]), /start at version 001/);
   assert.throws(() => validateMigrations([migrations[0], { ...migrations[1], version: 3 }]), /consecutive/);
   assert.throws(() => validateMigrations([{ ...migrations[0], sql: '  ' }]), /empty/);
+});
+
+test('migration checksums treat LF and CRLF source files as the same SQL', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'gocdesk-migrations-'));
+  const file = path.join(directory, '001_test_schema.sql');
+  const lfSql = 'CREATE TABLE sample (id INT);\n';
+  try {
+    fs.writeFileSync(file, lfSql.replace(/\n/g, '\r\n'));
+    const crlfMigration = getMigrations(directory)[0];
+    assert.equal(crlfMigration.sql, lfSql);
+    assert.equal(crlfMigration.checksum, crypto.createHash('sha256').update(lfSql).digest('hex'));
+    assert.equal(crlfMigration.checksumVariants.length, 1);
+
+    fs.writeFileSync(file, lfSql);
+    const lfMigration = getMigrations(directory)[0];
+    assert.equal(lfMigration.checksum, crlfMigration.checksum);
+    assert.deepEqual(lfMigration.checksumVariants, crlfMigration.checksumVariants);
+
+    const legacyWindowsLedger = new FakeConnection({
+      tables: ['schema_migrations', 'sample'],
+      applied: [{
+        version: crlfMigration.version, name: crlfMigration.name,
+        checksum: crlfMigration.checksumVariants[0],
+      }],
+    });
+    assert.deepEqual(
+      await runMigrations({ connection: legacyWindowsLedger, databaseName: 'goc_desk', migrations: [lfMigration], logger: { log() {} } }),
+      { appliedCount: 0, currentVersion: 1 },
+    );
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('project migrations preserve numbered schema history and include the approved commerce and support rules', () => {

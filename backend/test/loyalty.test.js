@@ -22,6 +22,7 @@ function createService(overrides = {}) {
     overview: async () => ({ pointsBalance: '100', tier: null }),
     listTransactions: async () => [],
     listRedemptions: async () => [],
+    listMyVouchers: async () => [],
     listTiers: async () => [],
     listRewards: async () => [],
     listRules: async () => [{ code: 'order_earn_rate', parameters: { spendPerPoint: 10000 } }],
@@ -63,6 +64,24 @@ test('public loyalty rules are readable while member data requires a verified me
     assert.equal(guest.status, 401);
     const member = await fetch(baseUrl + '/api/loyalty/me', { headers: { 'x-test-role': 'member' } });
     assert.equal(member.status, 200);
+  });
+});
+
+test('member voucher wallet is scoped to the signed-in member', async (t) => {
+  const received = [];
+  const service = createService({
+    listMyVouchers: async (userId) => { received.push(userId); return [{ id: '22', code: 'GDLOCALREWARD5K' }]; },
+  });
+  await withLoyaltyApi(t, service, async (baseUrl) => {
+    assert.equal((await fetch(baseUrl + '/api/loyalty/vouchers')).status, 401);
+
+    const staff = await fetch(baseUrl + '/api/loyalty/vouchers', { headers: { 'x-test-role': 'admin' } });
+    assert.equal(staff.status, 403);
+
+    const member = await fetch(baseUrl + '/api/loyalty/vouchers', { headers: { 'x-test-role': 'member' } });
+    assert.equal(member.status, 200);
+    assert.deepEqual((await member.json()).data.vouchers, [{ id: '22', code: 'GDLOCALREWARD5K' }]);
+    assert.deepEqual(received, ['7']);
   });
 });
 
@@ -196,6 +215,52 @@ test('loyalty overview reads the ledger and uses the declared tier columns', asy
   assert.equal(overview.pointsBalance, '17');
   assert.deepEqual(overview.tier.benefits, ['Member price']);
   assert.equal(overview.tier.description, 'Thành viên thân thiết');
+});
+
+test('member voucher model filters by member, issue state and expiry', async () => {
+  let query;
+  let values;
+  const model = createLoyaltyModel({
+    execute: async (sql, params) => {
+      query = sql;
+      values = params;
+      return [[{
+        id: '22', status: 'available', expires_at: null, valid_until: '2027-12-15 00:00:00',
+        code: 'GDLOCALREWARD5K', name: 'Voucher thành viên', description: 'Giảm 5.000đ',
+        discount_type: 'fixed', discount_value: '5000.00', minimum_order_amount: '100000.00', maximum_discount_amount: '5000.00',
+      }], []];
+    },
+  });
+  const vouchers = await model.listMyVouchers('7');
+  assert.match(query, /uv\.user_id = \?/);
+  assert.match(query, /uv\.status = 'available'/);
+  assert.match(query, /v\.valid_until >= CURRENT_TIMESTAMP/);
+  assert.deepEqual(values, ['7']);
+  assert.deepEqual(vouchers, [{
+    id: '22', code: 'GDLOCALREWARD5K', name: 'Voucher thành viên', description: 'Giảm 5.000đ',
+    status: 'available', discountType: 'fixed', discountValue: '5000.00', minimumOrderAmount: '100000.00',
+    maximumDiscountAmount: '5000.00', expiresAt: '2027-12-15 00:00:00',
+  }]);
+});
+
+test('public reward listings never disclose a voucher redemption code', async () => {
+  let query;
+  const model = createLoyaltyModel({
+    execute: async (sql) => {
+      query = sql;
+      return [[{
+        id: '3', name: 'Voucher thành viên', description: 'Đổi điểm để nhận voucher.', reward_type: 'voucher',
+        points_cost: '20', voucher_id: '9', valid_until: '2027-12-15 00:00:00',
+      }], []];
+    },
+  });
+  const rewards = await model.listRewards();
+  assert.match(query, /v\.valid_until/);
+  assert.doesNotMatch(query, /v\.code/);
+  assert.deepEqual(rewards, [{
+    id: '3', name: 'Voucher thành viên', description: 'Đổi điểm để nhận voucher.',
+    type: 'voucher', pointsCost: '20', expiresAt: '2027-12-15 00:00:00',
+  }]);
 });
 
 test('Admin tier model keeps nullable thresholds and updates existing configured fields', async () => {

@@ -948,18 +948,40 @@
 
     async function loadLoyalty() {
         try {
-            const [overviewResponse, rewardResponse, transactionResponse, redemptionResponse] = await Promise.all([
+            const [overviewResponse, rewardResponse, transactionResponse, redemptionResponse, voucherResponse] = await Promise.all([
                 window.GocDeskApi.request(getApiEndpoint('loyalty/me'), { credentials: 'include' }),
                 window.GocDeskApi.request(getApiEndpoint('loyalty/rewards'), { credentials: 'include' }),
                 window.GocDeskApi.request(getApiEndpoint('loyalty/transactions'), { credentials: 'include' }),
                 window.GocDeskApi.request(getApiEndpoint('loyalty/redemptions'), { credentials: 'include' }),
+                window.GocDeskApi.request(getApiEndpoint('loyalty/vouchers'), { credentials: 'include' }),
             ]);
-            const [overview, rewards, transactions, redemptions] = await Promise.all([readApiPayload(overviewResponse), readApiPayload(rewardResponse), readApiPayload(transactionResponse), readApiPayload(redemptionResponse)]);
-            if (!overviewResponse.ok || !rewardResponse.ok || !transactionResponse.ok || !redemptionResponse.ok) throw new Error('Không thể tải thông tin điểm thưởng.');
+            const [overview, rewards, transactions, redemptions, vouchers] = await Promise.all([readApiPayload(overviewResponse), readApiPayload(rewardResponse), readApiPayload(transactionResponse), readApiPayload(redemptionResponse), readApiPayload(voucherResponse)]);
+            if (!overviewResponse.ok || !rewardResponse.ok || !transactionResponse.ok || !redemptionResponse.ok || !voucherResponse.ok) throw new Error('Không thể tải thông tin điểm thưởng.');
             const memberOverview = overview.data?.overview;
             if (!memberOverview) throw new Error('Không thể tải thông tin thành viên.');
             document.getElementById('loyalty-balance').textContent = `${memberOverview.pointsBalance} điểm`;
             document.getElementById('loyalty-tier').textContent = memberOverview.tier?.name || 'Chưa có hạng thành viên';
+            const voucherRoot = document.getElementById('loyalty-vouchers');
+            voucherRoot.replaceChildren();
+            const ownedVouchers = vouchers.data?.vouchers || [];
+            if (!ownedVouchers.length) voucherRoot.textContent = 'Bạn chưa có voucher khả dụng.';
+            for (const voucher of ownedVouchers) {
+                const card = document.createElement('article'); card.className = 'loyalty-voucher-card';
+                const title = document.createElement('strong'); title.textContent = voucher.name;
+                const code = document.createElement('code'); code.textContent = voucher.code;
+                const details = document.createElement('p');
+                const discount = voucher.discountType === 'percent'
+                    ? String(Number(voucher.discountValue)).replace(/\.0+$/, '') + '%'
+                    : BigInt(String(voucher.discountValue).split('.')[0]).toLocaleString('vi-VN') + ' ₫';
+                details.textContent = `Giảm ${discount} cho đơn từ ${BigInt(String(voucher.minimumOrderAmount).split('.')[0]).toLocaleString('vi-VN')} ₫ · Hạn ${new Date(voucher.expiresAt).toLocaleDateString('vi-VN')}`;
+                const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Sao chép mã';
+                copy.addEventListener('click', async () => {
+                    try { await navigator.clipboard.writeText(voucher.code); setStatus(document.getElementById('profile-status'), 'Đã sao chép mã ' + voucher.code + '.', 'success'); }
+                    catch { setStatus(document.getElementById('profile-status'), 'Không sao chép tự động được. Mã voucher: ' + voucher.code, 'error'); }
+                });
+                const use = document.createElement('a'); use.href = 'cart.html?voucher=' + encodeURIComponent(voucher.code); use.textContent = 'Dùng voucher trong giỏ hàng';
+                card.append(title, code, details, copy, use); voucherRoot.append(card);
+            }
             const rewardRoot = document.getElementById('loyalty-rewards'); rewardRoot.replaceChildren();
             const rewardsList = rewards.data.rewards || [];
             if (!rewardsList.length) rewardRoot.textContent = 'Hiện chưa có phần thưởng nào.';

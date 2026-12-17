@@ -5,14 +5,18 @@ const { authorizeRoles } = require('../../middlewares/authorization');
 const requireTrustedOrigin = require('../../middlewares/require-trusted-origin');
 const { createApiError } = require('../../middlewares/error-handler');
 const { createCartModel } = require('./cart.model');
+const { createOrdersModel } = require('../orders/orders.model');
 const {
   addCartItemSchema,
   cartItemParamsSchema,
+  cartVoucherPreviewSchema,
   mergeCartSchema,
   updateCartItemSchema,
 } = require('./cart.schemas');
 
-function createCartRouter({ model = createCartModel(), authenticate = requireAuthSession } = {}) {
+function createCartRouter({
+  model = createCartModel(), ordersModel = createOrdersModel(), authenticate = requireAuthSession,
+} = {}) {
   const router = express.Router();
   router.use(authenticate, authorizeRoles('member'));
 
@@ -50,6 +54,30 @@ function createCartRouter({ model = createCartModel(), authenticate = requireAut
   }
 
   router.get('/', readCart);
+  router.post('/voucher-preview', requireTrustedOrigin, validate({ body: cartVoucherPreviewSchema }), async (req, res, next) => {
+    try {
+      const result = await ordersModel.previewVoucher(req.auth.user.id, req.validated.body.voucherCode);
+      const errors = {
+        MEMBER_NOT_FOUND: [404, 'MEMBER_NOT_FOUND', 'Không tìm thấy tài khoản thành viên.'],
+        CART_EMPTY: [409, 'CART_EMPTY', 'Giỏ hàng chưa có sản phẩm.'],
+        CART_ITEM_UNAVAILABLE: [409, 'CART_ITEM_UNAVAILABLE', 'Một sản phẩm trong giỏ không còn được bán.'],
+        INSUFFICIENT_STOCK: [409, 'INSUFFICIENT_STOCK', 'Số lượng trong giỏ vượt tồn kho hiện có.'],
+        VOUCHER_UNAVAILABLE: [422, 'VOUCHER_UNAVAILABLE', 'Mã ưu đãi không hợp lệ hoặc đã hết hạn.'],
+        VOUCHER_MINIMUM_NOT_MET: [422, 'VOUCHER_MINIMUM_NOT_MET', 'Đơn hàng chưa đạt giá trị tối thiểu của mã ưu đãi.'],
+        VOUCHER_USAGE_LIMIT: [409, 'VOUCHER_USAGE_LIMIT', 'Mã ưu đãi đã hết lượt sử dụng.'],
+        VOUCHER_USER_LIMIT: [409, 'VOUCHER_USER_LIMIT', 'Tài khoản đã dùng hết lượt của mã ưu đãi này.'],
+        VOUCHER_NOT_ISSUED: [409, 'VOUCHER_NOT_ISSUED', 'Mã ưu đãi này chưa được cấp cho tài khoản.'],
+      };
+      if (result.error) {
+        const [statusCode, code, message] = errors[result.error] || [422, result.error, 'Không thể áp dụng mã ưu đãi.'];
+        return next(createApiError(statusCode, code, message, result.minimumOrderAmount
+          ? { minimumOrderAmount: result.minimumOrderAmount } : undefined));
+      }
+      return res.json({ success: true, message: 'Mã ưu đãi hợp lệ cho giỏ hàng hiện tại.', data: { preview: result } });
+    } catch (error) {
+      return next(error);
+    }
+  });
   router.post('/items', requireTrustedOrigin, validate({ body: addCartItemSchema }), (req, res, next) => (
     writeCart(req, res, next, () => model.addItem(req.auth.user.id, req.validated.body.variantId, req.validated.body.quantity))
   ));
