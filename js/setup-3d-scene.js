@@ -46,6 +46,8 @@
   const deskTop = 0.82;
   const deskColors = { oak: '#bc9167', walnut: '#68452f', white: '#e8e5de' };
   const cabinetColors = { oak: '#b18b67', walnut: '#684a35', white: '#dfd9cf' };
+  const wallColors = { white: '#f7f7f4', cream: '#e9e2d9', gray: '#b9bdc3', blue: '#a9c9e8', green: '#b5d0b3', pink: '#e8bfc7', purple: '#c8b6df', yellow: '#efda9c' };
+  const wallColorNames = { white: 'trắng', cream: 'kem', gray: 'xám', blue: 'xanh dương', green: 'xanh lá', pink: 'hồng', purple: 'tím', yellow: 'vàng nhạt' };
   const presets = root.GocDeskStudioPresets;
   const cart = root.GocDeskCart;
   const allProducts = catalog && catalog.products || [];
@@ -313,7 +315,7 @@
     const group = new root.THREE.Group();
     group.position.set(center.x, 0, center.z);
     group.rotation.y = rotation;
-    const plaster = makeMaterial('#e9e2d9', { roughness: 0.92 });
+    const plaster = makeMaterial(wallColors[layout.wallColor] || wallColors.cream, { roughness: 0.92 });
     const holes = (Array.isArray(openings) ? openings : (openings ? [openings] : []))
       .filter((opening) => opening && opening.x - opening.width / 2 > -width / 2 && opening.x + opening.width / 2 < width / 2);
     if (!holes.length) {
@@ -938,6 +940,7 @@
       present: layout.present.slice(),
       deskColor: layout.deskColor,
       cabinetColor: layout.cabinetColor,
+      wallColor: layout.wallColor,
       furniture: Object.assign({}, layout.furniture, currentTransforms),
       products: savedProducts,
     };
@@ -1019,6 +1022,10 @@
     document.querySelectorAll('[data-cabinet-color]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.cabinetColor === layout.cabinetColor));
       button.disabled = !ready || !cabinetGroup;
+    });
+    document.querySelectorAll('[data-wall-color]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.wallColor === layout.wallColor));
+      button.disabled = !ready;
     });
     document.querySelectorAll('[data-camera="desk"]').forEach((button) => { button.disabled = !ready || !deskGroup; });
     const deskCameraHint = document.getElementById('studio-camera-desk-hint');
@@ -1860,6 +1867,21 @@
     requestRender();
   }
 
+  function setWallColor(color) {
+    if (!wallColors[color]) return;
+    layout.wallColor = color;
+    for (const wall of wallGroups.values()) {
+      wall.traverse((object) => {
+        if (!object.isMesh || !object.userData.roomWall) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach((material) => material.color.set(wallColors[color]));
+      });
+    }
+    document.querySelectorAll('[data-wall-color]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.wallColor === color)));
+    announceChange('Đã đổi màu tường sang ' + wallColorNames[color] + '.', 'success');
+    requestRender();
+  }
+
   function nudgeSelectedProduct(dx, dz) {
     const item = selectedItemKey ? sceneItems.get(selectedItemKey) : null;
     if (!item || !item.placed) {
@@ -2132,6 +2154,7 @@
     document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => setMode(button.dataset.mode)));
     document.querySelectorAll('[data-color]').forEach((button) => button.addEventListener('click', () => setDeskColor(button.dataset.color)));
     document.querySelectorAll('[data-cabinet-color]').forEach((button) => button.addEventListener('click', () => setCabinetColor(button.dataset.cabinetColor)));
+    document.querySelectorAll('[data-wall-color]').forEach((button) => button.addEventListener('click', () => setWallColor(button.dataset.wallColor)));
     document.querySelectorAll('[data-scene]').forEach((button) => button.addEventListener('click', () => switchScene(button.dataset.scene)));
     document.querySelectorAll('[data-camera]').forEach((button) => button.addEventListener('click', () => setCameraPreset(button.dataset.camera)));
     document.querySelectorAll('[data-zoom]').forEach((button) => button.addEventListener('click', () => zoomBy(button.dataset.zoom === 'in' ? -1 : 1)));
@@ -2321,7 +2344,7 @@
     setStatus('Đang tải thư viện để mở không gian 3D…', 'info');
     const script = document.createElement('script');
     script.src = 'js/vendor/three/three.min.js';
-    script.integrity = 'sha384-85KvXfAnCDQI4OxlvOG5N9qx/6Tc8R9ecaPm2Q+joH0yUEHYIixBgE3sgWavVemK';
+    script.integrity = 'sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq';
     script.crossOrigin = 'anonymous';
     script.referrerPolicy = 'no-referrer';
     script.async = true;

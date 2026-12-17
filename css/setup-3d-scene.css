@@ -387,6 +387,14 @@ body.page-studio {
 [data-cabinet-color="oak"] .studio-swatch-oak { background: #b18b67; }
 [data-cabinet-color="walnut"] .studio-swatch-walnut { background: #684a35; }
 [data-cabinet-color="white"] .studio-swatch-white { background: #dfd9cf; }
+.studio-wall-swatch[data-wall-color="white"] span { background: #f7f7f4; }
+.studio-wall-swatch[data-wall-color="cream"] span { background: #e9e2d9; }
+.studio-wall-swatch[data-wall-color="gray"] span { background: #b9bdc3; }
+.studio-wall-swatch[data-wall-color="blue"] span { background: #a9c9e8; }
+.studio-wall-swatch[data-wall-color="green"] span { background: #b5d0b3; }
+.studio-wall-swatch[data-wall-color="pink"] span { background: #e8bfc7; }
+.studio-wall-swatch[data-wall-color="purple"] span { background: #c8b6df; }
+.studio-wall-swatch[data-wall-color="yellow"] span { background: #efda9c; }
 
 .studio-selected-tools {
   display: flex;

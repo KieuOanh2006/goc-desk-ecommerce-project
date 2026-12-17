@@ -21,6 +21,7 @@
   };
   const FURNITURE_KEYS = Object.keys(FURNITURE_SIZE);
   const COLOR_KEYS = ['oak', 'walnut', 'white'];
+  const WALL_COLOR_KEYS = ['white', 'cream', 'gray', 'blue', 'green', 'pink', 'purple', 'yellow'];
 
   function isRecord(value) {
     return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -84,6 +85,7 @@
       version: VERSION,
       deskColor: 'oak',
       cabinetColor: 'oak',
+      wallColor: 'cream',
       present: FURNITURE_KEYS.slice(),
       furniture,
       products: {},
@@ -221,6 +223,7 @@
       version: VERSION,
       deskColor: COLOR_KEYS.includes(saved.deskColor) ? saved.deskColor : 'oak',
       cabinetColor: COLOR_KEYS.includes(saved.cabinetColor) ? saved.cabinetColor : 'oak',
+      wallColor: WALL_COLOR_KEYS.includes(saved.wallColor) ? saved.wallColor : 'cream',
       present,
       furniture,
       products,
