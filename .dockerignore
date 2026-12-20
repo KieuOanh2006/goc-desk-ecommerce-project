@@ -14,7 +14,8 @@
 **/*.p12
 **/*.pfx
 **/secrets
-/backend/data/uploads
+/backend/data
+/backend/release-assets
 **/*.log
 /docs
 /plans

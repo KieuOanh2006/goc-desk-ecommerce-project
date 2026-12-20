@@ -18,6 +18,7 @@ RUN apt-get update \
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV UPLOAD_DIR=/data/uploads
+ENV SETUP_SHARE_UPLOAD_DIR=/data/setup-shares
 WORKDIR /app
 
 COPY --from=build --chown=node:node /workspace/backend/package.json ./package.json

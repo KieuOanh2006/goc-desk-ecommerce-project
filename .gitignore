@@ -16,4 +16,6 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 backend/data/uploads/
+backend/data/setup-shares/
+backend/release-assets/
 backend/.local-qa-credentials.json
