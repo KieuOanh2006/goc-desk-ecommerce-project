@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup cộng đồng | Góc Desk</title>
+  <link rel="icon" href="images/favicon.png"><link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin-dashboard.css?v=brown-contrast-1"><link rel="stylesheet" href="css/admin-navigation.css?v=soft-1">
+  <link rel="stylesheet" href="css/admin-setups.css">
+  <script src="js/api-client.js" defer></script><script src="js/admin-auth.js" defer></script><script src="js/admin-setups.js" defer></script>
+</head>
+<body class="page-admin-setups">
+  <a class="admin-skip" href="#setups-main">Đến nội dung quản lý setup cộng đồng</a>
+  <div class="admin-auth-status" id="admin-auth-status"><p role="status">Đang kiểm tra quyền truy cập…</p><button type="button" hidden>Thử lại</button></div>
+  <main id="admin-area" data-admin-role="setup-shares" hidden>
+    <aside class="admin-sidebar"><a class="admin-brand" href="index.html"><img src="images/logo1.png" width="156" alt="Góc Desk"><span class="admin-brand-caption">TRUNG TÂM QUẢN TRỊ</span></a><p class="admin-sidebar-label">NỘI DUNG CỬA HÀNG</p><div class="admin-sidebar-bottom"><span class="admin-role">Quản lý setup</span><a href="index.html">Xem cửa hàng ↗</a><button id="admin-logout" type="button">Đăng xuất <span aria-hidden="true">↗</span></button></div></aside>
+    <section class="admin-content" id="setups-main" tabindex="-1">
+      <header><span>Không gian quản trị / <strong>Setup cộng đồng</strong></span><span class="review-live-badge">Dữ liệu từ MySQL</span></header>
+      <div class="review-heading"><div><p class="admin-eyebrow">KHÔNG GIAN THÀNH VIÊN</p><h1>Setup cộng đồng</h1><p>Bài đăng xuất hiện ngay trên Home. Chỉ Admin được ẩn hoặc khôi phục bài.</p></div><button type="button" id="review-refresh">Tải lại</button></div>
+      <div class="review-toolbar"><label for="review-state">Trạng thái</label><select id="review-state"><option value="published">Đang công khai</option><option value="hidden">Admin đã ẩn</option><option value="withdrawn">Chủ bài đã gỡ</option></select></div>
+      <p id="review-status" class="review-status" role="status" aria-live="polite"></p>
+      <div id="review-list" class="review-list"></div>
+      <button id="review-load-more" class="review-load-more" type="button" hidden>Tải thêm bài chia sẻ</button>
+      <footer class="dashboard-footer">Góc Desk · Setup cộng đồng</footer>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,35 @@
+CREATE TABLE setup_shares (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ public_id CHAR(36) NOT NULL UNIQUE,
+ user_id BIGINT UNSIGNED NOT NULL,
+ source_setup_id BIGINT UNSIGNED NULL,
+ scene_id VARCHAR(40) NOT NULL,
+ title VARCHAR(140) NOT NULL,
+ description VARCHAR(1000) NOT NULL DEFAULT '',
+ author_name VARCHAR(140) NOT NULL,
+ snapshot JSON NOT NULL,
+ fingerprint CHAR(64) NOT NULL,
+ image_file VARCHAR(80) NOT NULL,
+ status ENUM('published','hidden','withdrawn') NOT NULL DEFAULT 'published',
+ moderation_reason VARCHAR(1000) NULL,
+ moderated_by BIGINT UNSIGNED NULL,
+ moderated_at DATETIME NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_share_snapshot (user_id, fingerprint),
+ KEY ix_share_feed (status, id),
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+ FOREIGN KEY (source_setup_id) REFERENCES saved_setups(id) ON DELETE SET NULL,
+ FOREIGN KEY (moderated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE setup_ratings (
+ share_id BIGINT UNSIGNED NOT NULL,
+ user_id BIGINT UNSIGNED NOT NULL,
+ stars TINYINT UNSIGNED NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ PRIMARY KEY (share_id,user_id),
+ CONSTRAINT chk_setup_rating_stars CHECK (stars BETWEEN 1 AND 5),
+ FOREIGN KEY (share_id) REFERENCES setup_shares(id) ON DELETE CASCADE,
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

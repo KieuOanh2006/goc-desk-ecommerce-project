@@ -9,6 +9,7 @@ const productKeySchema = z.string().regex(/^(?:[a-z0-9-]{8,36}\|)?[a-z0-9]+(?:-[
 const furnitureKeys = ['desk', 'cabinet', 'bed', 'chair', 'rug', 'plant'];
 const sceneSchema = z.object({
   version: z.literal(2),
+  wallColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#e9e2d9'),
   deskColor: z.enum(['oak', 'walnut', 'white']),
   cabinetColor: z.enum(['oak', 'walnut', 'white']),
   present: z.array(z.enum(furnitureKeys)).max(6),

@@ -63,6 +63,7 @@ function makePage({ member = false } = {}) {
     querySelectorAll(selector) { return selector === '#reward-filters [data-reward-filter]' ? filters : []; },
     getElementById(id) { return nodes[id] || null; },
     createElement() { return new Element(); },
+    createTextNode(text) { const node = new Element(); node.textContent = text; return node; },
   };
   const values = {
     'auth/me': { user: member ? { role: 'member' } : null },

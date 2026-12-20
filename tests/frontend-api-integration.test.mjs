@@ -17,7 +17,7 @@ assert.match(accountScript, /const cancellable = new Set\(\['pending_confirmatio
 assert.match(accountScript, /setStatus\(cancelStatus, error\.message \|\| 'Không thể hủy đơn\.', 'error'\)/);
 assert.match(accountScript, /Mã voucher: \$\{item\.voucherCode\}/);
 assert.match(accountScript, /const voucherCode = payload\.data\?\.redemption\?\.voucherCode/);
-assert.match(accountScript, /const guestCartMerge = nextPage === 'review' \? null :/);
+assert.match(accountScript, /const guestCartMerge = \['review', 'setup-share'\]\.includes\(nextPage\) \? null :/);
 assert.match(accountScript, /const goToReview = \(\) =>[\s\S]{0,350}?guestCartMerge\.catch\([\s\S]{0,220}?goToReview\(\);/);
 assert.match(accountScript, /Mã voucher: '\s*\+ voucherCode/);
 assert.match(accountScript, /\['admin', 'login', 'register'\]/);

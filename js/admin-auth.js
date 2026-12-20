@@ -7,6 +7,7 @@
         ['support-requests', { url: 'admin-support-requests.html', label: 'Yêu cầu hỗ trợ' }],
         ['loyalty', { url: 'admin-loyalty.html', label: 'Điểm thưởng' }],
         ['products', { url: 'admin-products.html', label: 'Sản phẩm' }],
+        ['setup-shares', { url: 'admin-setups.html', label: 'Setup cộng đồng' }],
         ['reviews', { url: 'admin-reviews.html', label: 'Đánh giá' }],
         ['customers', { url: 'admin-customers.html', label: 'Khách hàng' }],
         ['staff', { url: 'admin-staff.html', label: 'Nhân viên' }],

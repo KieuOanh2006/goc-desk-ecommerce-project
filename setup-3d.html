@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="css/site-shell.css" />
     <script src="js/product-data.js" defer></script>
     <script src="js/api-client.js" defer></script>
+    <script src="js/setup-3d-public.js" defer></script>
     <script src="js/api-catalog.js" defer></script>
     <script src="js/catalog-utils.js" defer></script>
     <script src="js/setup-selection.js" defer></script>
@@ -29,6 +30,8 @@
     <script src="js/setup-3d-state.js" defer></script>
     <script src="js/setup-3d-cloud.js" defer></script>
     <script src="js/setup-3d-scene.js?v=20261111-unified" defer></script>
+    <script src="js/setup-3d-sharing.js" defer></script>
+    <link rel="stylesheet" href="css/setup-sharing.css" />
   </head>
   <body class="has-photo-header page-studio">
     <a class="site-skip-link" href="#main-content">Đến nội dung chính</a>
@@ -171,6 +174,19 @@
             </div>
 
             <div class="studio-toolbar">
+              <div class="studio-control-block studio-wall-colors">
+                <label class="studio-control-label" for="studio-wall-color">Màu tường</label>
+                <div class="studio-color-swatches" role="group" aria-label="Màu tường cho khung cảnh đang chọn">
+                  <button type="button" class="studio-swatch" data-wall-color="#ffffff" style="--wall-color:#ffffff" aria-label="Tường trắng" aria-pressed="false"></button>
+                  <button type="button" class="studio-swatch" data-wall-color="#e9e2d9" style="--wall-color:#e9e2d9" aria-label="Tường kem" aria-pressed="true"></button>
+                  <button type="button" class="studio-swatch" data-wall-color="#b7c5b0" style="--wall-color:#b7c5b0" aria-label="Tường xanh sage" aria-pressed="false"></button>
+                  <button type="button" class="studio-swatch" data-wall-color="#cbdde9" style="--wall-color:#cbdde9" aria-label="Tường xanh nhạt" aria-pressed="false"></button>
+                  <button type="button" class="studio-swatch" data-wall-color="#d9d9d9" style="--wall-color:#d9d9d9" aria-label="Tường xám" aria-pressed="false"></button>
+                  <button type="button" class="studio-swatch" data-wall-color="#ecd5d5" style="--wall-color:#ecd5d5" aria-label="Tường hồng nhạt" aria-pressed="false"></button>
+                </div>
+                <input id="studio-wall-color" type="color" value="#e9e2d9" aria-describedby="studio-wall-help">
+                <small id="studio-wall-help">Áp dụng cho toàn bộ tường của khung cảnh đang chọn.</small>
+              </div>
               <div class="studio-control-block">
                 <span class="studio-control-label">Chế độ</span>
                 <div class="studio-mode-group" role="group" aria-label="Chế độ thao tác trong không gian">
@@ -220,6 +236,11 @@
                   <button type="button" class="studio-button studio-button-danger" id="studio-delete-cloud" disabled>Xóa bộ đã chọn</button>
                 </div>
                 <a id="studio-login-link" href="account.html" hidden>Đăng nhập để đồng bộ bộ setup ↗</a>
+                <div class="studio-share-tools">
+                  <button type="button" id="studio-share-open" class="studio-button studio-button-primary">Chia sẻ khung cảnh này</button>
+                  <p id="studio-share-status" role="status" aria-live="polite">Lưu hoặc cập nhật thiết kế vào tài khoản trước khi chia sẻ.</p>
+                  <details><summary>Bài chia sẻ của tôi</summary><button type="button" class="studio-button" id="studio-shares-refresh">Tải danh sách</button><div id="studio-my-shares"></div></details>
+                </div>
               </div>
             </div>
 
@@ -276,5 +297,26 @@
     </dialog>
 
     <div id="site-footer-slot"></div>
+    <dialog id="studio-share-dialog" class="studio-share-dialog" aria-labelledby="studio-share-title">
+      <form id="studio-share-form">
+        <h2 id="studio-share-title">Chia sẻ khung cảnh của bạn</h2>
+        <p>Ảnh và cảnh 3D sẽ giữ phiên bản tại thời điểm đăng. Bài hiển thị ngay trên Home.</p>
+        <img id="studio-share-preview" alt="Ảnh khung cảnh chuẩn bị chia sẻ" width="800" height="500">
+        <label>Tên setup<input name="title" required maxlength="140"></label>
+        <label>Mô tả<textarea name="description" maxlength="1000" rows="3"></textarea></label>
+        <p id="studio-share-author"></p>
+        <details><summary>Quy định chia sẻ</summary><ul>
+          <li>Thiết kế phù hợp góc học tập và làm việc tại Góc Desk.</li>
+          <li>Nội dung lịch sự, không xúc phạm, phân biệt đối xử hoặc phản cảm.</li>
+          <li>Không đăng thông tin cá nhân nhạy cảm của mình hoặc người khác.</li>
+          <li>Không quảng cáo, chèn liên kết đáng ngờ hoặc đăng lặp để spam.</li>
+          <li>Không mạo danh hoặc nhận thiết kế người khác là của mình.</li>
+          <li>Không thao túng điểm bằng nhiều tài khoản. Admin có thể ẩn bài vi phạm kèm lý do.</li>
+        </ul></details>
+        <label class="studio-share-consent"><input type="checkbox" name="acceptedRules" required> Tôi đồng ý quy định và công khai khung cảnh này.</label>
+        <p id="studio-share-form-status" role="status" aria-live="polite"></p>
+        <div class="studio-button-row"><button type="button" class="studio-button" id="studio-share-close">Quay lại</button><button type="submit" class="studio-button studio-button-primary">Đăng setup</button></div>
+      </form>
+    </dialog>
   </body>
 </html>

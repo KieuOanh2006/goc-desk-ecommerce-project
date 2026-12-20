@@ -15,6 +15,7 @@ const pages = [
   'admin-orders.html',
   'admin-products.html',
   'admin-reviews.html',
+  'admin-setups.html',
   'admin-support.html',
   'admin-staff.html',
   'admin-support-requests.html',

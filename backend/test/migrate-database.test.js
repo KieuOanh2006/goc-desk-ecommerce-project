@@ -100,8 +100,8 @@ test('migration checksums treat LF and CRLF source files as the same SQL', async
 
 test('project migrations preserve numbered schema history and include the approved commerce and support rules', () => {
   const projectMigrations = getMigrations();
-  assert.deepEqual(projectMigrations.map((migration) => migration.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
-  assert.equal(new Set(projectMigrations.map((migration) => migration.checksum)).size, 15);
+  assert.deepEqual(projectMigrations.map((migration) => migration.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+  assert.equal(new Set(projectMigrations.map((migration) => migration.checksum)).size, 16);
   assert.match(projectMigrations[1].sql, /order_earn_rate_snapshot BIGINT UNSIGNED NOT NULL DEFAULT 10000/);
   assert.match(projectMigrations[1].sql, /INSERT IGNORE INTO loyalty_rules/);
   assert.match(projectMigrations[2].sql, /CREATE TABLE support_conversations/);

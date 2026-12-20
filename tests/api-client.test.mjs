@@ -12,6 +12,7 @@ function createClient({ origin = 'https://gocdesk.example', apiBase, fetchImpl }
       protocol: pageUrl.protocol,
       origin: pageUrl.origin,
       hostname: pageUrl.hostname,
+      port: pageUrl.port,
       href: pageUrl.href,
     },
     fetch: fetchImpl || (async () => new Response('{}')),
@@ -29,6 +30,7 @@ test('API client defaults to same HTTPS origin and keeps routes under /api', () 
 
 test('API client uses the local backend in development and honors configured API base', () => {
   assert.equal(createClient({ origin: 'http://localhost:5500' }).url('auth/me').href, 'http://localhost:3000/api/auth/me');
+  assert.equal(createClient({ origin: 'http://localhost:3010', apiBase: 'http://localhost:3010' }).url('auth/me').href, 'http://localhost:3010/api/auth/me');
   assert.equal(createClient({ apiBase: 'https://api.gocdesk.example/root' }).url('auth/me').href, 'https://api.gocdesk.example/api/auth/me');
 });
 

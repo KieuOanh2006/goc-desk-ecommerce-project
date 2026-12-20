@@ -1,4 +1,5 @@
 (() => {
+  if (['share', 'share-preview'].some(key => new URLSearchParams(globalThis.location.search).has(key))) return;
   const api = globalThis.GocDeskApi;
   const memberCart = globalThis.GocDeskMemberCart;
   const key = 'goc-desk:studio-layout:cap-nhat:v2';
@@ -158,5 +159,5 @@
     } catch (error) { setStatus(error.message || 'Không thể xóa bộ setup.', true); updateSelectedControls(); }
   });
 
-  globalThis.GocDeskStudioCloud = Object.freeze({ ready });
+  globalThis.GocDeskStudioCloud = Object.freeze({ ready, loadList });
 })();

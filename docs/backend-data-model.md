@@ -2,11 +2,11 @@
 
 ## Nguồn schema chính thức
 
-Schema đang chạy được tạo tuần tự từ `backend/migrations/001_*.sql` đến migration mới nhất. Database hiện hành có **50 bảng nghiệp vụ** và một bảng kỹ thuật `schema_migrations` dùng để theo dõi phiên bản, checksum và thời điểm áp dụng migration. Bảng kỹ thuật không phải thực thể nghiệp vụ trong ERD.
+Schema đang chạy được tạo tuần tự từ `backend/migrations/001_*.sql` đến migration mới nhất. Sau migration `016_setup_community.sql`, database có **52 bảng nghiệp vụ** và một bảng kỹ thuật `schema_migrations` dùng để theo dõi phiên bản, checksum và thời điểm áp dụng migration. Bảng kỹ thuật không phải thực thể nghiệp vụ trong ERD.
 
 `database/schema.sql` là bản thiết kế baseline ban đầu gồm 40 bảng, không bao gồm các thay đổi về sau. Không dùng riêng baseline này để vẽ ERD hiện trạng hoặc chạy lại trên database đã có dữ liệu. Khi schema thay đổi, migration mới là thay đổi có thẩm quyền; cập nhật tài liệu này để giữ bản đồ thực thể cho nhóm.
 
-## Danh sách 50 bảng nghiệp vụ
+## Danh sách 52 bảng nghiệp vụ
 
 | Nhóm | Bảng | Mục đích chính |
 |---|---|---|
@@ -19,8 +19,9 @@ Schema đang chạy được tạo tuần tự từ `backend/migrations/001_*.sq
 | CSKH và bảo hành | `support_requests`, `support_conversations`, `support_messages`, `order_item_serials` | Yêu cầu hỗ trợ/bảo hành, chat lưu bền và Serial/IMEI theo từng đơn vị hàng đã mua. |
 | Nội dung website và bản tin | `newsletter_subscriptions`, `newsletter_unsubscribe_tokens`, `newsletter_campaigns`, `newsletter_campaign_recipients`, `article_categories`, `articles`, `website_contents` | Đăng ký nhận tin có xác nhận đồng ý, liên kết hủy dùng một lần, bản nháp chiến dịch, trạng thái gửi từng người nhận, bài viết và nội dung theo vị trí. |
 | Studio 3D | `room_templates`, `furniture_assets`, `room_template_furniture`, `product_3d_models`, `saved_setups`, `setup_items`, `setup_furniture` | Phòng mẫu, nội thất, mô hình sản phẩm và bố cục Studio đã lưu. |
+| Cộng đồng setup | `setup_shares`, `setup_ratings` | Bản chụp một phòng đã chia sẻ, ảnh xem trước, trạng thái kiểm duyệt và điểm sao duy nhất theo Member/bài. |
 
-Mười bảng được thêm so với baseline 40 bảng là `support_conversations`, `support_messages`, `checkout_quotes`, `customer_favorites`, `order_confirmation_email_outbox`, `product_stock_movements`, `order_item_serials`, `newsletter_unsubscribe_tokens`, `newsletter_campaigns` và `newsletter_campaign_recipients`. Một số migration còn bổ sung cột, chỉ mục và khóa ngoại trên bảng có sẵn; vì vậy không thể đánh giá tính tương thích chỉ bằng số bảng.
+Mười hai bảng được thêm so với baseline 40 bảng là `support_conversations`, `support_messages`, `checkout_quotes`, `customer_favorites`, `order_confirmation_email_outbox`, `product_stock_movements`, `order_item_serials`, `newsletter_unsubscribe_tokens`, `newsletter_campaigns`, `newsletter_campaign_recipients`, `setup_shares` và `setup_ratings`. Một số migration còn bổ sung cột, chỉ mục và khóa ngoại trên bảng có sẵn; vì vậy không thể đánh giá tính tương thích chỉ bằng số bảng.
 
 Migration `013_optional_shipping_district.sql` cho phép `user_addresses.district` và `orders.shipping_district` nhận `NULL`. Giao diện hiện tại không thu thập quận/huyện; API vẫn đọc và chấp nhận giá trị cũ để giữ tương thích, còn dữ liệu snapshot lịch sử không bị xóa.
 

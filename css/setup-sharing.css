@@ -1,0 +1,35 @@
+.studio-wall-colors .studio-swatch { background: var(--wall-color); min-width: 30px; min-height: 30px; }
+.studio-wall-colors small { max-width: 220px; color: #6c6259; }
+.studio-wall-colors input[type=color] { width: 58px; height: 36px; padding: 3px; border: 1px solid #cbbdab; background: white; border-radius: 6px; }
+.studio-share-tools { width: 100%; padding-top: 18px; border-top: 1px solid #e6dbcf; margin-top: 18px; }
+.studio-share-tools details { margin-top: 14px; }
+.studio-share-tools summary { cursor: pointer; padding: 10px 0; font-weight: 700; }
+.studio-my-share { padding: 15px; border: 1px solid #ded2c5; border-radius: 9px; margin-top: 10px; }
+.studio-my-share p { margin: 6px 0; }
+.studio-share-dialog { width: min(680px, calc(100vw - 32px)); max-height: 88vh; padding: 24px; border: 1px solid #d7c8b7; border-radius: 16px; color: #49372c; background: #fffdf8; }
+.studio-share-dialog::backdrop { background: #231b1480; }
+.studio-share-dialog form { display: grid; gap: 14px; }
+.studio-share-dialog label { display: grid; gap: 6px; font-weight: 600; }
+.studio-share-dialog input:not([type=checkbox]), .studio-share-dialog textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #d7c8b7; border-radius: 6px; font: inherit; }
+.studio-share-dialog img { width: 100%; height: auto; border-radius: 10px; background: #e9e2d9; }
+.studio-share-dialog .studio-share-consent { display: flex; align-items: flex-start; gap: 9px; }
+.studio-share-dialog p { margin: 0; }
+.studio-share-dialog ul { padding-left: 22px; line-height: 1.7; }
+.public-setup-panel { box-sizing: border-box; max-width: 1160px; margin: 32px auto; padding: 24px; border: 1px solid #ded2c5; border-radius: 15px; background: #fffdf8; color: #49372c; }
+.public-setup-panel h1 { margin: 16px 0 10px; }
+.public-setup-panel img { display: block; width: 100%; max-height: 580px; object-fit: contain; border-radius: 10px; background: #e9e2d9; }
+.public-setup-panel img[hidden] { display: none; }
+.public-setup-panel p { margin: 12px 0; }
+.public-setup-panel section { padding-top: 20px; margin-top: 20px; border-top: 1px solid #e4d9cd; }
+.public-setup-panel select { padding: 10px; font: inherit; border: 1px solid #cbbdab; border-radius: 6px; background: white; }
+.public-setup-panel form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.public-setup-panel form[hidden] { display: none; }
+.studio-public-view .studio-workspace[hidden] { display: none !important; }
+.studio-public-view .studio-design-hero, .studio-public-view .studio-hero, .studio-public-view .studio-scene-tabs,
+.studio-public-view .studio-inventory, .studio-public-view .studio-toolbar, .studio-public-view .studio-scene-footer,
+.studio-public-view .studio-selected-tools, .studio-public-view #studio-share-dialog { display: none !important; }
+.studio-public-view .studio-stage { grid-template-columns: 1fr; }
+.studio-public-view .studio-scene-panel { width: 100%; }
+.studio-public-view .studio-interaction-note { font-size: 0; }
+.studio-public-view .studio-interaction-note::after { content: 'Chế độ chỉ xem: xoay góc nhìn và thu phóng.'; font-size: 12px; }
+@media(max-width: 700px) { .public-setup-panel { margin: 16px; padding: 16px; } .studio-share-dialog { padding: 18px; } }

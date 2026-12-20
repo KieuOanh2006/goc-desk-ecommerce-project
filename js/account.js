@@ -634,7 +634,7 @@
         loadLoyalty();
         loadOrders();
         const nextPage = new URL(window.location.href).searchParams.get('next');
-        const guestCartMerge = nextPage === 'review' ? null : window.GocDeskMemberCart?.mergeGuestCart(user);
+        const guestCartMerge = ['review', 'setup-share'].includes(nextPage) ? null : window.GocDeskMemberCart?.mergeGuestCart(user);
         if (nextPage === 'checkout' && guestCartMerge) {
             guestCartMerge.then((result) => {
                 if (result?.retainedCount) sessionStorage.setItem('gocdesk:cart-merge-notice', String(result.retainedCount));
@@ -648,6 +648,11 @@
                 guestCartMerge.then(() => window.location.replace('setup-3d.html?loadSetupId=' + encodeURIComponent(setupId))).catch((error) => {
                     setStatus(document.getElementById('profile-status'), error.message || 'Chưa gộp được giỏ hàng.', 'error');
                 });
+            }
+        } else if (nextPage === 'setup-share') {
+            const publicId = new URL(window.location.href).searchParams.get('share');
+            if (/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(publicId || '')) {
+                window.location.replace('setup-3d.html?share=' + encodeURIComponent(publicId));
             }
         } else if (nextPage === 'review') {
             const productSlug = new URL(window.location.href).searchParams.get('productSlug');

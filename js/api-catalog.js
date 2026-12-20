@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  if (/setup-3d\.html$/.test(globalThis.location?.pathname || '') && ['share', 'share-preview'].some(key => new URLSearchParams(globalThis.location.search).has(key))) return;
+
   const catalog = globalThis.GocDeskCatalog;
   const legacyProducts = new Map(catalog.products.map((product) => [product.id, product]));
   const fallbackImage = 'images/setup-3d-fallback.svg';

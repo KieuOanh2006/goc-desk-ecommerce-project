@@ -1,6 +1,17 @@
 (async function (root, catalog, studioState) {
   'use strict';
 
+  const sharedView = root.GocDeskStudioPublic;
+  const readOnly = Boolean(sharedView?.enabled);
+  let sharedSnapshot;
+  if (readOnly) {
+    try {
+      sharedSnapshot = await sharedView.ready;
+      catalog.products.splice(0, catalog.products.length, ...sharedSnapshot.products);
+      catalog.apiAvailable = true;
+    } catch (_) { return; }
+  }
+
   await root.GocDeskStudioCloud?.ready;
   await catalog?.ready;
 
@@ -14,14 +25,14 @@
     return payload.data;
   }
 
-  const studioMetadataResults = root.GocDeskApi
+  const studioMetadataResults = !readOnly && root.GocDeskApi
     ? await Promise.allSettled([
       publicStudioCollection('studio/rooms?limit=100'),
       publicStudioCollection('studio/furniture-assets?limit=100'),
       publicStudioCollection('studio/product-models?limit=100'),
     ])
     : [];
-  const studioMetadata = {
+  const studioMetadata = readOnly ? { ...sharedSnapshot.metadata, failed: false } : {
     rooms: studioMetadataResults[0]?.status === 'fulfilled' ? studioMetadataResults[0].value : [],
     furnitureAssets: studioMetadataResults[1]?.status === 'fulfilled' ? studioMetadataResults[1].value : [],
     productModels: studioMetadataResults[2]?.status === 'fulfilled' ? studioMetadataResults[2].value : [],
@@ -156,6 +167,7 @@
   let cabinetGroup = null;
   let deskMaterial = null;
   let cabinetMaterials = [];
+  const wallMaterials = new Set();
   const furnitureGroups = new Map();
   const wallGroups = new Map();
   let roomRoot = null;
@@ -189,6 +201,8 @@
   let cameraPreset = 'room';
 
   function loadWorkspace() {
+    if (readOnly) return studioState.normalizeWorkspace({ version: 2, activeSceneId: sharedSnapshot.sceneId,
+      scenes: { [sharedSnapshot.sceneId]: sharedSnapshot.scene } }, restoreProductKeys);
     try {
       const current = root.localStorage.getItem(storageKey);
       if (current !== null) return studioState.normalizeWorkspace(JSON.parse(current), restoreProductKeys);
@@ -209,6 +223,7 @@
   }
 
   function saveWorkspace() {
+    if (readOnly) return true;
     workspace.activeSceneId = currentSceneId;
     workspace.scenes[currentSceneId] = layout;
     try {
@@ -232,7 +247,7 @@
   function setControlsReady(value) {
     ready = value;
     document.querySelectorAll('.studio-workspace button:not(#studio-retry), .studio-workspace select').forEach((control) => {
-      control.disabled = !value;
+      control.disabled = !value || (readOnly && !control.matches('[data-camera],[data-zoom],#studio-reset-view,#studio-interaction-toggle'));
     });
     const retry = document.getElementById('studio-retry');
     if (retry) retry.disabled = false;
@@ -313,7 +328,8 @@
     const group = new root.THREE.Group();
     group.position.set(center.x, 0, center.z);
     group.rotation.y = rotation;
-    const plaster = makeMaterial('#e9e2d9', { roughness: 0.92 });
+    const plaster = makeMaterial(layout.wallColor || '#e9e2d9', { roughness: 0.92 });
+    wallMaterials.add(plaster);
     const holes = (Array.isArray(openings) ? openings : (openings ? [openings] : []))
       .filter((opening) => opening && opening.x - opening.width / 2 > -width / 2 && opening.x + opening.width / 2 < width / 2);
     if (!holes.length) {
@@ -360,6 +376,7 @@
   }
 
   function createRoom() {
+    wallMaterials.clear();
     if (roomRoot) {
       scene.remove(roomRoot);
       roomRoot.traverse((object) => {
@@ -673,6 +690,7 @@
   }
 
   function addProductFromPicker() {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     if (!ready || !productPicker?.value) return;
     const separator = productPicker.value.lastIndexOf(':');
     if (separator < 1) return setStatus('Sản phẩm đã chọn không hợp lệ.', 'error');
@@ -699,6 +717,7 @@
   }
 
   function removeSelectedProduct() {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     if (!selectedItemKey) return;
     const item = sceneItems.get(selectedItemKey);
     if (item?.entry.preview) {
@@ -718,6 +737,7 @@
   }
 
   async function addSetupToCart() {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     const entries = currentEntries();
     if (!entries.length) return;
     const byVariant = new Map();
@@ -916,6 +936,7 @@
   }
 
   function saveLayout() {
+    if (readOnly) return true;
     const savedProducts = {};
     for (const [key, transform] of Object.entries(layout.products)) {
       const identity = key.includes('|') ? key.split('|').at(-1) : key;
@@ -938,6 +959,7 @@
       present: layout.present.slice(),
       deskColor: layout.deskColor,
       cabinetColor: layout.cabinetColor,
+      wallColor: layout.wallColor,
       furniture: Object.assign({}, layout.furniture, currentTransforms),
       products: savedProducts,
     };
@@ -983,6 +1005,7 @@
   }
 
   function selectProduct(key) {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     selectedItemKey = key && sceneItems.has(key) ? key : null;
     if (key) currentMode = 'products';
     updateModeUi();
@@ -992,6 +1015,7 @@
   }
 
   function selectFurniture(key) {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     if (!layout.present.includes(key) || !furnitureGroups.has(key)) return;
     selectedFurnitureKey = key;
     currentMode = 'furniture';
@@ -1490,6 +1514,7 @@
   }
 
   function onPointerDown(event) {
+    if (root.GocDeskStudioShareBusy) return;
     if (!ready || !interactionEnabled || (event.button !== undefined && event.button !== 0)) return;
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     try { canvas.setPointerCapture(event.pointerId); } catch (_) { /* Capture is optional on older browsers. */ }
@@ -1751,6 +1776,8 @@
   }
 
   function setMode(mode) {
+    if (root.GocDeskStudioShareBusy) return;
+    if (readOnly && mode !== 'view') return;
     if (!['view', 'products', 'furniture'].includes(mode)) return;
     cancelGesture();
     currentMode = mode;
@@ -1762,6 +1789,7 @@
   }
 
   function placeSelected(surface) {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     const item = selectedItemKey ? sceneItems.get(selectedItemKey) : null;
     if (!item || (surface === 'desk' && !deskGroup)) return;
     const desired = surface === 'desk'
@@ -1843,6 +1871,8 @@
   }
 
   function setDeskColor(color) {
+    if (root.GocDeskStudioShareBusy) return;
+    if (readOnly) return;
     if (!deskColors[color]) return;
     layout.deskColor = color;
     if (deskMaterial) deskMaterial.color.set(deskColors[color]);
@@ -1852,11 +1882,31 @@
   }
 
   function setCabinetColor(color) {
+    if (root.GocDeskStudioShareBusy) return;
+    if (readOnly) return;
     if (!cabinetColors[color]) return;
     layout.cabinetColor = color;
     cabinetMaterials.forEach((material) => material.color.set(cabinetColors[color]));
     document.querySelectorAll('[data-cabinet-color]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.cabinetColor === color)));
     announceChange('Đã đổi màu tủ sang ' + ({ oak: 'gỗ sáng', walnut: 'gỗ óc chó', white: 'trắng' }[color]) + '.', 'success');
+    requestRender();
+  }
+
+  function syncWallControls() {
+    const color = layout.wallColor || '#e9e2d9';
+    const input = document.getElementById('studio-wall-color');
+    if (input) { input.value = color; input.disabled = readOnly; }
+    document.querySelectorAll('[data-wall-color]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.wallColor.toLowerCase() === color.toLowerCase()));
+    });
+  }
+
+  function setWallColor(color) {
+    if (readOnly || root.GocDeskStudioShareBusy || !/^#[0-9a-f]{6}$/i.test(color)) return;
+    layout.wallColor = color.toLowerCase();
+    wallMaterials.forEach((material) => material.color.set(layout.wallColor));
+    syncWallControls();
+    announceChange('Đã đổi màu tường cho khung cảnh đang chọn.', 'success');
     requestRender();
   }
 
@@ -1901,6 +1951,7 @@
   }
 
   function addFurniture(key) {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     if (studioMetadata.furnitureAssets.length && !configuredFurnitureKeys.has(key)) {
       return setStatus('Nội thất này chưa có cấu hình hoạt động từ cửa hàng.', 'error');
     }
@@ -1925,6 +1976,7 @@
   }
 
   function removeFurniture(key) {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     if (!layout.present.includes(key)) return;
     if (key === 'desk') {
       for (const item of sceneItems.values()) {
@@ -1950,12 +2002,14 @@
   }
 
   function switchScene(sceneId) {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     if (!presets.sceneById[sceneId] || sceneId === currentSceneId) return;
     cancelGesture();
     saveLayout();
     workspace.scenes[currentSceneId] = layout;
     currentSceneId = sceneId;
     layout = workspace.scenes[sceneId];
+    syncWallControls();
     workspace.activeSceneId = sceneId;
     selectedItemKey = null;
     hoveredItemKey = null;
@@ -1980,8 +2034,10 @@
   }
 
   function resetLayout() {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     cancelGesture();
     layout = studioState.defaultSceneLayout(currentSceneId);
+    syncWallControls();
     workspace.scenes[currentSceneId] = layout;
     selectedItemKey = null;
     selectedFurnitureKey = 'desk';
@@ -2041,6 +2097,7 @@
   }
 
   function applyConfirm() {
+    if (readOnly || root.GocDeskStudioShareBusy) return;
     const action = pendingConfirmAction;
     const payload = pendingConfirmPayload;
     closeConfirm();
@@ -2132,6 +2189,8 @@
     document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => setMode(button.dataset.mode)));
     document.querySelectorAll('[data-color]').forEach((button) => button.addEventListener('click', () => setDeskColor(button.dataset.color)));
     document.querySelectorAll('[data-cabinet-color]').forEach((button) => button.addEventListener('click', () => setCabinetColor(button.dataset.cabinetColor)));
+    document.querySelectorAll('[data-wall-color]').forEach((button) => button.addEventListener('click', () => setWallColor(button.dataset.wallColor)));
+    document.getElementById('studio-wall-color')?.addEventListener('input', (event) => setWallColor(event.target.value));
     document.querySelectorAll('[data-scene]').forEach((button) => button.addEventListener('click', () => switchScene(button.dataset.scene)));
     document.querySelectorAll('[data-camera]').forEach((button) => button.addEventListener('click', () => setCameraPreset(button.dataset.camera)));
     document.querySelectorAll('[data-zoom]').forEach((button) => button.addEventListener('click', () => zoomBy(button.dataset.zoom === 'in' ? -1 : 1)));
@@ -2230,7 +2289,9 @@
       fallback.hidden = true;
       canvas.style.display = 'block';
       syncScene();
-      cartUnsubscribe = cart && typeof cart.subscribe === 'function' ? cart.subscribe(syncScene) : function () {};
+      cartUnsubscribe = !readOnly && cart && typeof cart.subscribe === 'function' ? cart.subscribe(syncScene) : function () {};
+      syncWallControls();
+      if (readOnly) setInteraction(true);
       const message = migratedLegacyLayout
         ? 'Đã đọc bố cục cũ. Các thay đổi mới sẽ được lưu riêng cho bản cập nhật.'
         : (previewProduct ? 'Sản phẩm đang xem đã sẵn sàng để thử trong không gian.' : 'Chọn sản phẩm trong khay để bắt đầu bố trí.');
@@ -2245,6 +2306,7 @@
   }
 
   function disposeScene() {
+    wallMaterials.clear();
     for (const helper of [selectionHelper, hoverHelper]) {
       if (!helper) continue;
       if (scene) scene.remove(helper);
@@ -2350,13 +2412,42 @@
     disposeScene();
   }
 
+  root.GocDeskStudioScene = Object.freeze({
+    isReady() { return ready; },
+    getState() {
+      if (!ready || readOnly) throw new Error('Hãy chờ không gian 3D tải xong.');
+      saveLayout();
+      return { sceneId: currentSceneId, workspace: JSON.parse(JSON.stringify(workspace)) };
+    },
+    async capture() {
+      if (!ready || !renderer || (readOnly && !sharedView.preview)) throw new Error('Chưa thể tạo ảnh xem trước.');
+      const oldOrbit = { ...orbit };
+      const oldTarget = target.clone();
+      const oldPreset = cameraPreset;
+      setCameraPreset('room');
+      renderer.render(scene, camera);
+      const image = document.createElement('canvas');
+      const scale = Math.min(1, 1600 / canvas.width, 1200 / canvas.height);
+      image.width = Math.max(1, Math.round(canvas.width * scale));
+      image.height = Math.max(1, Math.round(canvas.height * scale));
+      try { image.getContext('2d').drawImage(canvas, 0, 0, image.width, image.height); }
+      finally { orbit = oldOrbit; target.copy(oldTarget); cameraPreset = oldPreset; updateCamera(); }
+      return new Promise((resolve, reject) => image.toBlob((blob) => {
+        if (!blob || blob.size > 2 * 1024 * 1024) reject(new Error('Không tạo được ảnh hợp lệ dưới 2 MB. Hãy thử lại.'));
+        else resolve(blob);
+      }, 'image/webp', 0.82));
+    },
+  });
+
   document.getElementById('studio-retry').addEventListener('click', () => {
     cancelThreeLoad();
     if (root.THREE) disposeScene();
     loadThree();
   });
 
-  if (root.IntersectionObserver) {
+  if (sharedView?.preview) {
+    loadThree();
+  } else if (root.IntersectionObserver) {
     const observer = new root.IntersectionObserver((observations) => {
       if (!observations.some((observation) => observation.isIntersecting)) return;
       observer.disconnect();

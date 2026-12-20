@@ -6,6 +6,7 @@ const userRoutes = require('../modules/users/user.routes');
 const loyaltyRoutes = require('../modules/loyalty/loyalty.routes');
 
 const router = express.Router();
+router.use(require('../modules/setup-shares/setup-shares.routes').createSetupSharesRouter());
 const warrantyRoutes = require('../modules/warranty/warranty.routes');
 router.use('/warranty', warrantyRoutes.createWarrantyPublicRouter());
 router.use('/admin', warrantyRoutes.createWarrantyAdminRouter());
